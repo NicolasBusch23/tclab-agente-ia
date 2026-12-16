@@ -85,6 +85,26 @@ resultados de las Partes 2--5.
 \end{equation}
 La ecuación \eqref{eq:modelo_discreto}, las figuras y las tablas se enlazan
 mediante referencias clicables.
+\subsection{Parte 2: linealización y discretización}
+Usando el ajuste preliminar de la Parte 1 se obtiene el modelo de desviaciones
+\begin{equation}
+  \Delta\dot{T}_1=A_c\Delta T_1+B_c\Delta u,\qquad
+  A_c=-0.00358136,\quad B_c=0.00382824
+  \label{eq:modelo_continuo_p2}
+\end{equation}
+con $u_{\mathrm{eq}}=20\%$ y $T_{\mathrm{eq}}=49.73\,^\circ\mathrm{C}$ según
+la aproximación identificada. La discretización ZOH para $T_s=0.35\,\mathrm{s}$
+da $A_d=0.99874731$ y $B_d=0.00133904$. Los rangos de controlabilidad y
+observabilidad del modelo de un estado son ambos uno. La respuesta discreta
+coincide con la continua en la simulación numérica de
+\cref{fig:parte2_zoh}. El tiempo de ciclo MATLAB/Arduino para $T_s=0.35$ aún no
+se ha medido; por tanto, este modelo todavía no se despliega en hardware.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/parte2_zoh.pdf}
+  \caption{Comparación de la respuesta continua y la discretización ZOH de la Parte 2.}
+  \label{fig:parte2_zoh}
+\end{figure}
 
 \section{Metodología y telemetría del agente}
 El arnés registra la asistencia de GitHub Copilot (modo Agent en Visual Studio
