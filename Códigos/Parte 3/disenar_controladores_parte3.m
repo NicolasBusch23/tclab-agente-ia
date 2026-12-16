@@ -54,6 +54,38 @@ for k = 1:n - 1
 end
 uIntegral(n) = uIntegral(n - 1);
 
+referenciaPequena = zeros(n, 1);
+referenciaPequena(t >= 5 & t < 250) = 1;
+referenciaPequena(t >= 250) = 0.5;
+xFeedbackSmall = zeros(n, 1);
+uFeedbackSmall = zeros(n, 1);
+for k = 1:n - 1
+    uRaw = uEq + Kff*referenciaPequena(k) - Kfb*xFeedbackSmall(k);
+    uFeedbackSmall(k) = min(uMax, max(uMin, uRaw));
+    deltaU = uFeedbackSmall(k) - uEq;
+    xFeedbackSmall(k + 1) = Ad*xFeedbackSmall(k) + Bd*deltaU;
+end
+uFeedbackSmall(n) = uFeedbackSmall(n - 1);
+
+integratorSmall = zeros(n, 1);
+xIntegralSmall = zeros(n, 1);
+uIntegralSmall = zeros(n, 1);
+for k = 1:n - 1
+    error = referenciaPequena(k) - xIntegralSmall(k);
+    uRaw = uEq - Kx*xIntegralSmall(k) + Ki*integratorSmall(k);
+    uIntegralSmall(k) = min(uMax, max(uMin, uRaw));
+    saturated = abs(uIntegralSmall(k) - uRaw) > 1e-10;
+    if ~saturated || (uRaw > uMax && error < 0) || ...
+            (uRaw < uMin && error > 0)
+        integratorSmall(k + 1) = integratorSmall(k) + error;
+    else
+        integratorSmall(k + 1) = integratorSmall(k);
+    end
+    deltaU = uIntegralSmall(k) - uEq;
+    xIntegralSmall(k + 1) = Ad*xIntegralSmall(k) + Bd*deltaU;
+end
+uIntegralSmall(n) = uIntegralSmall(n - 1);
+
 poleFeedback = Ad - Bd*Kfb;
 poleIntegral = eig(Aaug);
 controller = struct('Kfb_pct_per_C', Kfb, ...
@@ -64,6 +96,11 @@ controller = struct('Kfb_pct_per_C', Kfb, ...
 simulacion = struct('t_s', t, 'referenceDeviation_C', referencia, ...
     'stateFeedback_C', xFeedback, 'stateFeedbackU_pct', uFeedback, ...
     'integralState_C', xIntegral, 'integralU_pct', uIntegral, ...
+    'smallReferenceDeviation_C', referenciaPequena, ...
+    'smallStateFeedback_C', xFeedbackSmall, ...
+    'smallStateFeedbackU_pct', uFeedbackSmall, ...
+    'smallIntegralState_C', xIntegralSmall, ...
+    'smallIntegralU_pct', uIntegralSmall, ...
     'stateFeedbackT1_C', Teq + xFeedback, ...
     'integralT1_C', Teq + xIntegral, ...
     'absoluteReference_C', Teq + referencia);
@@ -82,28 +119,38 @@ fprintf(['Integral: Kx = %.5f, Ki = %.5f, poles = %.6f, %.6f, ', ...
 fig = figure('Color', 'w');
 tiledlayout(fig, 2, 2);
 nexttile;
-plot(t, Teq + xFeedback, 'b', t, Teq + referencia, 'k--', ...
-    'LineWidth', 1.2);
+plot(t, Teq + xFeedback, 'b-', t, Teq + referencia, 'b--', ...
+    t, Teq + xFeedbackSmall, 'c-', ...
+    t, Teq + referenciaPequena, 'c--', 'LineWidth', 1.2);
 ylabel('T_1 (°C)');
 title('Realimentación de estados con prealimentación');
-legend('T_1', 'Referencia', 'Location', 'southeast');
+legend('Grande: T_1', 'Grande: referencia', ...
+    'Pequeña: T_1', 'Pequeña: referencia', 'Location', 'southeast');
 grid on;
 nexttile;
-stairs(t, uFeedback, 'b', 'LineWidth', 1.2);
+stairs(t, uFeedback, 'b-', 'LineWidth', 1.2);
+hold on;
+stairs(t, uFeedbackSmall, 'c-', 'LineWidth', 1.2);
 ylabel('u (%)');
+legend('Señal grande', 'Señal pequeña', 'Location', 'best');
 grid on;
 nexttile;
-plot(t, Teq + xIntegral, 'r', t, Teq + referencia, 'k--', ...
-    'LineWidth', 1.2);
+plot(t, Teq + xIntegral, 'r-', t, Teq + referencia, 'r--', ...
+    t, Teq + xIntegralSmall, 'm-', ...
+    t, Teq + referenciaPequena, 'm--', 'LineWidth', 1.2);
 xlabel('Tiempo (s)');
 ylabel('T_1 (°C)');
 title('Control con acción integral');
-legend('T_1', 'Referencia', 'Location', 'southeast');
+legend('Grande: T_1', 'Grande: referencia', ...
+    'Pequeña: T_1', 'Pequeña: referencia', 'Location', 'southeast');
 grid on;
 nexttile;
-stairs(t, uIntegral, 'r', 'LineWidth', 1.2);
+stairs(t, uIntegral, 'r-', 'LineWidth', 1.2);
+hold on;
+stairs(t, uIntegralSmall, 'm-', 'LineWidth', 1.2);
 xlabel('Tiempo (s)');
 ylabel('u (%)');
+legend('Señal grande', 'Señal pequeña', 'Location', 'best');
 grid on;
 exportgraphics(fig, fullfile(projectRoot, 'Informe', 'figuras', ...
     'parte3_controladores.pdf'), 'ContentType', 'vector');
