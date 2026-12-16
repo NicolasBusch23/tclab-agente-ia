@@ -17,8 +17,10 @@
 \begin{abstract}
 Este informe documenta la adquisición, identificación y diseño de controladores
 para una planta térmica TCLab, usando exclusivamente el calentador y el sensor
-del canal 1. Los resultados experimentales, simulaciones y parámetros se
-incorporarán al completar cada parte del laboratorio.
+del canal 1. Se analizan tres corridas físicas autorizadas, una comparación del
+balance de energía no lineal con las mediciones y sensibilidades locales de
+parámetros. Los modelos multivariables, controladores y observador se estudian
+en simulación; no se presentan como validados en hardware.
 \end{abstract}
 \begin{keyword}
 TCLab, identificación de sistemas, control digital, espacio de estados,
@@ -38,12 +40,29 @@ Las pruebas físicas requieren una lectura previa de $T_1$ como referencia
 ambiente $T_a$ y autorización explícita del usuario antes de aplicar potencia.
 La temperatura se limita a $70\,^\circ\mathrm{C}$ y el apagado de ambos
 calentadores se garantiza mediante \texttt{onCleanup}.
+En la Parte 0 se verificó la comunicación con Arduino UNO por COM5 usando
+exclusivamente Sensor 1 (A0) y Heater 1 (D3). Sensor 2 (A2) está averiado y no
+se consulta; Heater 2 (D5) se mantiene en $0\%$ en todos los scripts. Las
+adquisiciones guardan tiempo, $T_1$ y $u$ muestra a muestra, imprimen esos
+valores en la ventana de comandos y apagan la salida inmediatamente al terminar
+la adquisición, además del respaldo \texttt{onCleanup}.
 
 \subsection{Balance de energía de un estado}
 El modelo de un estado representa conjuntamente el transistor y el sensor.
 Los esquemas propios de la planta y de los modelos se muestran en
-\cref{fig:hardware,fig:balance1,fig:balance3}. Los parámetros se ajustarán con datos medidos y se contrastarán con el modelo
-no lineal de balance de energía \citep[Capítulos 1--2]{rivadeneira2026}.
+\cref{fig:hardware,fig:balance1,fig:balance3}. Los parámetros nominales y
+ajustados se contrastaron con el modelo no lineal de balance de energía
+\citep[Capítulos 1--2]{rivadeneira2026}.
+El balance concentrado de la Parte 1 es
+\begin{equation}
+  m c_p \dot{T}=hA(T_a-T)+\epsilon\sigma A(T_a^4-T^4)+\eta_h u,
+  \label{eq:balance_no_lineal}
+\end{equation}
+donde $T$ y $T_a$ se expresan en kelvin para el término radiativo, $u$ en
+porcentaje y $\eta_h$ en W/\%. Se usaron como valores nominales
+$m=0.0032$ kg, $c_p=500$ J/(kg K), $h=2$ W/(m$^2$ K), $A=0.0012$ m$^2$,
+$\epsilon=0.9$, $\sigma=5.67\times10^{-8}$ W/(m$^2$ K$^4$) y
+$\eta_h=0.01$ W/\%.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figuras/esquema_hardware.pdf}
@@ -64,21 +83,24 @@ no lineal de balance de energía \citep[Capítulos 1--2]{rivadeneira2026}.
 \end{figure}
 
 \section{Identificación experimental}
-Se registrarán $t$, $T_1$ y la entrada aplicada $u$ en cada muestra. Para la
-adquisición térmica inicial se usa $T_s=1\,\mathrm{s}$; el modelo continuo
-identificado puede discretizarse después con $T_s=0.35\,\mathrm{s}$ mediante
-ZOH. Antes de usar este período en la planta real se verificará que el tiempo
-de ejecución de cada ciclo, incluida la comunicación serial, sea menor que
-$0.35\,\mathrm{s}$. La respuesta se ajustará inicialmente a un modelo de
-primer orden y se validará frente a otras entradas.
+Se registraron $t$, $T_1$ y la entrada aplicada $u$ en cada muestra. Para la
+adquisición térmica se usó $T_s=1\,\mathrm{s}$; el modelo continuo empírico se
+discretizó con $T_s=0.35\,\mathrm{s}$ mediante ZOH. Antes de usar este período
+en la planta real se debe verificar que el tiempo de ejecución de cada ciclo,
+incluida la comunicación serial, sea menor que $0.35\,\mathrm{s}$. La respuesta
+se ajustó inicialmente a un modelo de primer orden y se comparó con las otras
+corridas disponibles; falta una tercera amplitud distinta para validación.
+Con $\tau=248.847$ s, el cociente de simulación $T_s/\tau=0.00141$ hace que
+la discretización represente con alta resolución la dinámica lenta; no implica
+que el ciclo serial real cumpla ese período. En el modelo de desviaciones de
+la Parte 2, $y_k=\Delta T_{1,k}$, por lo que $C_d=1$ y $D_d=0$.
 
 \section{Modelos lineales y control digital}
-La linealización se realizará alrededor de un punto de operación y la
-discretización mediante retención de orden cero. La selección de $T_s$ tendrá
-en cuenta ancho de banda, retardo de muestreo, ruido y limitaciones de
+La linealización se realizó alrededor de un punto de operación y la
+discretización mediante retención de orden cero. La selección de $T_s$ debe
+tener en cuenta ancho de banda, retardo de muestreo, ruido y limitaciones de
 comunicación \citep{astromwittenmark,franklin}. Las matrices de controlabilidad
-y observabilidad, así como los polos discretos, se reportarán con los
-resultados de las Partes 2--5.
+y observabilidad y los polos discretos se reportan para las Partes 2--5.
 \begin{equation}
   x_{k+1}=A_d x_k+B_d u_k,\qquad y_k=C_d x_k
   \label{eq:modelo_discreto}
@@ -118,16 +140,21 @@ polo cerrado $z=0.995$. La entrada simulada permaneció entre 9.63 \% y
 33.05 \%, con error final de $0.0191\,^\circ\mathrm{C}$.
 
 Para el controlador integral se usó
-$\eta_{k+1}=\eta_k+r_k-\Delta T_{1,k}$ y
-$\Delta u_k=-K_x\Delta T_{1,k}+K_i\eta_k$, con $K_x=9.81567$,
+$\xi_{k+1}=\xi_k+r_k-\Delta T_{1,k}$ y
+$\Delta u_k=-K_x\Delta T_{1,k}+K_i\xi_k$, con $K_x=9.81567$,
 $K_i=0.03610$ y polos $0.99$ y $0.995$. Con saturación de $u$ entre 0 \% y
 50 \%, la simulación produjo entradas entre 14.07 \% y 25.53 \% y error final
 de $0.0380\,^\circ\mathrm{C}$. Ambos diseños son resultados de simulación con
 el modelo provisional y no se han probado en la planta.
+También se simuló una señal pequeña con cambios de $0$ a $1\,^\circ$C y
+luego a $0.5\,^\circ$C; la \cref{fig:parte3_control} superpone ambas pruebas.
+Para esa señal, las entradas variaron entre $14.29$--$18.61\%$ y
+$15.00$--$17.11\%$, con errores finales de $0.0031$ y $0.0063\,^\circ$C,
+respectivamente.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figuras/parte3_controladores.pdf}
-  \caption{Simulación de los controladores de seguimiento de la Parte 3.}
+  \caption{Seguimiento simulado de señales grandes y pequeñas con los controladores de la Parte 3.}
   \label{fig:parte3_control}
 \end{figure}
 
@@ -204,6 +231,60 @@ simulados.
   \caption{Comparación del modelo nominal con los datos y simulación de los controladores de la Parte 4.}
   \label{fig:parte4_modelo_control}
 \end{figure}
+La discretización usada es $x_{k+1}=A_dx_k+B_du_k$, $y_k=C_dx_k$ con
+$C_d=C$, $D_d=0$ y
+\begin{equation*}
+ A_d\simeq\begin{bmatrix}
+ 0.9836&0.0046&0.0074\\
+ 0.0391&0.9483&0.0001\\
+ 0.0052&0&0.9814
+ \end{bmatrix},\qquad
+ B_d\simeq\begin{bmatrix}0.0142&0.0003&0\end{bmatrix}^{\mathsf T}.
+\end{equation*}
+Además del caso de referencia grande, se simuló seguimiento de cambios de
+$1$ y $0.5\,^\circ$C; el resultado se presenta en
+\cref{fig:parte4_senal_pequena}. Las entradas se mantuvieron entre
+$14.85$--$17.30\%$ (realimentación) y $15.00$--$16.70\%$ (acción integral).
+\subsubsection{Sensibilidad local de parámetros}
+Se perturbó cada uno de los seis parámetros no nulos individualmente en
+$\pm10\%$, manteniendo los restantes en sus valores nominales, y se calculó el RMSE conjunto sobre las
+tres trazas de la Parte 1 ($N=1353$ muestras). El RMSE nominal fue
+$3.1417\,^\circ$C. La \cref{tab:sensibilidad_parte4} muestra la respuesta
+cuantitativa; $K_u$ es el parámetro con mayor efecto local. Aunque reducir
+$K_u$ en $10\%$ baja el RMSE dentro de muestra a $2.0144\,^\circ$C, también
+reduce la ganancia estática de $0.9995$ a $0.8996\,^\circ$C/\%, alejándola del
+ajuste experimental de primer orden ($0.9854\,^\circ$C/\%). No se adoptó ese
+cambio porque las corridas no alcanzan un equilibrio independiente confirmado
+y solo incluyen dos niveles de entrada distintos.
+\begin{table}[t]
+  \centering
+  \caption{Sensibilidad OAT del modelo de tres estados: RMSE (°C) al perturbar cada parámetro.}
+  \label{tab:sensibilidad_parte4}
+  \begin{tabular}{lrrr}
+    \toprule
+    Parámetro & $-10\%$ & $+10\%$ & $S$\\
+    \midrule
+    $K_u$ & 2.0144 & 4.3301 & 3.685\\
+    $K_{QHS}$ & 3.5003 & 2.8267 & $-1.072$\\
+    $K_{QS}$ & 2.8202 & 3.4194 & 0.954\\
+    $K_{QA}$ & 3.4728 & 2.8393 & $-1.008$\\
+    $K_{SA}$ & 3.4713 & 2.8362 & $-1.011$\\
+    $K_{AHS}$ & 3.2131 & 3.0795 & $-0.213$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/parte4_sensibilidad_parametros.pdf}
+  \caption{RMSE conjunto al perturbar los seis parámetros del modelo de tres estados en $\pm10\%$.}
+  \label{fig:parte4_sensibilidad}
+\end{figure}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/parte4_senal_pequena.pdf}
+  \caption{Seguimiento simulado de señal pequeña con los dos controladores de la Parte 4.}
+  \label{fig:parte4_senal_pequena}
+\end{figure}
 
 \subsection{Parte 5: observador de Luenberger}
 Como solo se mide $T_1$, se estiman los tres estados con
@@ -223,12 +304,17 @@ respectivamente. Sus errores finales de seguimiento fueron
 $-0.00140\,^\circ$C (realimentación) y $-0.00038\,^\circ$C (integral).
 \Cref{fig:parte5_observador_control} muestra la evolución simulada. No se ha
 probado el observador ni los controladores multivariables en el hardware.
-\begin{figure}[t]
+La figura incluye, para cada nodo $T_Q$, $T_S$ y $T_{HS}$, los estados
+simulados y estimados con ambos controladores en el mismo eje, además de los
+errores de estimación por estrategia. La convergencia obtenida solo acredita
+el observador bajo el modelo nominal y sin ruido; no valida su desempeño con
+incertidumbre de parámetros o sensores reales.
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figuras/parte5_observador_control.pdf}
+  \includegraphics[width=\textwidth]{figuras/parte5_observador_control.pdf}
   \caption{Simulación del observador de Luenberger y los controladores de la Parte 5.}
   \label{fig:parte5_observador_control}
-\end{figure}
+\end{figure*}
 
 \section{Metodología y telemetría del agente}
 El arnés registra la asistencia de GitHub Copilot (modo Agent en Visual Studio
@@ -256,7 +342,8 @@ almacena en \texttt{telemetria\_agente.json}.
 
 \section{Resultados}
 \subsection{Primera prueba de la Parte 1}
-La corrida inicial autorizada usó $u=20\%$, $T_s=1\,\mathrm{s}$ y una
+La corrida inicial autorizada usó $u=20\%$, $T_s=1\,\mathrm{s}$, con
+$T_a=28.35\,^\circ$C y $T_1=28.40\,^\circ$C en la lectura previa, y una
 adquisición programada de $300\,\mathrm{s}$ (301 muestras). Se obtuvo
 $T_{1,\max}=42.23\,^\circ
 \mathrm{C}$ y $T_{1,\mathrm{final}}=42.13\,^\circ\mathrm{C}$, sin activar el
@@ -271,7 +358,7 @@ no es suficiente para validar el comportamiento estacionario.
   \label{fig:respuesta_parte1}
 \end{figure}
 
-\subsection{Prueba adicional de validación}
+\subsection{Prueba adicional al 15 \%}
 Con autorización explícita se realizó una segunda corrida con $u=15\%$,
 $T_s=1\,\mathrm{s}$ y adquisición programada para $450\,\mathrm{s}$ (451
 muestras).
@@ -306,6 +393,29 @@ separado.
   \label{fig:respuesta_parte1_15_ext}
 \end{figure}
 
+La \cref{fig:parte1_modelo_no_lineal} compara el balance de
+\cref{eq:balance_no_lineal} con las tres corridas. El RMSE conjunto bajó de
+$2.499$ a $0.518\,^\circ$C al ajustar simultáneamente $h$ y $\eta_h$ dentro de
+$h\in[1,3]$ W/(m$^2$ K) y $\eta_h\in[0.005,0.020]$ W/\%. El ajuste resultó
+$h=1.000$ W/(m$^2$ K) y $\eta_h=0.007312$ W/\%; $h$ alcanzó el límite inferior,
+por lo que el resultado no se considera una identificación concluyente. El
+modelo ajustado tampoco se usa como modelo de control: el equilibrio que
+predice para $u=15\%$ y $T_a=28.20\,^\circ$C es $41.33\,^\circ$C, inferior a
+la medición final de $41.79\,^\circ$C.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/parte1_modelo_no_lineal.pdf}
+  \caption{Mediciones y balance de energía no lineal nominal y ajustado.}
+  \label{fig:parte1_modelo_no_lineal}
+\end{figure}
+La sensibilidad local OAT del modelo de un estado se calculó con cambios de
+$\pm10\%$ respecto a los valores nominales, antes del ajuste. El RMSE nominal
+combinado fue $2.499\,^\circ$C; al perturbar $h$ se obtuvieron RMSE de
+$2.662$ y $2.343\,^\circ$C para $-10\%$ y $+10\%$, respectivamente; al
+perturbar $\eta_h$, fueron $1.435$ y $3.611\,^\circ$C. Esto identifica a la
+potencia efectiva como una fuente importante de variación del error, pero las
+perturbaciones locales no sustituyen datos de validación.
+
 En las dos primeras corridas, el apagado de seguridad se ejecutó al finalizar
 el postprocesamiento; por ello, el instante exacto de desenergización no quedó
 registrado y el tiempo indicado corresponde al intervalo de adquisición.
@@ -317,13 +427,22 @@ recibir autorización explícita en el chat.
 
 \section{Conclusiones}
 La adquisición inicial permitió obtener un ajuste de primer orden provisional,
-mientras que el modelo térmico de tres estados derivado de parámetros
-nominales de la guía aún presenta un error de validación significativo frente
-a los datos medidos. Los controladores y el observador multivariables cumplen
-sus límites en simulación, pero no se deben desplegar en la planta hasta
-validar el modelo con nuevas pruebas autorizadas y verificar el período de
-muestreo en la comunicación MATLAB/Arduino. No se ejecutaron pruebas físicas
-para las Partes 4 y 5.
+pero las tres corridas solo cubren dos niveles de entrada distintos (15\% y
+20\%); falta un tercer nivel para completar la validación solicitada. El
+balance no lineal ajustado reduce el error dentro de muestra, aunque llega a
+un límite de parámetro y no reproduce suficientemente el valor final; por ello
+no se usó para diseñar los controladores. La sensibilidad OAT de dos parámetros
+en la Parte 1 y cinco en la Parte 4 ya está cuantificada, pero no reemplaza la
+validación con datos independientes.
+
+Las Partes 2--5 se completaron como modelos y simulaciones offline: se
+discretizó el modelo empírico, se probaron referencias pequeñas y grandes, se
+comparó el modelo de tres estados con la medición y se graficó cada estado
+simulado junto con su estimación. El error significativo del modelo nominal de
+tres estados y la ausencia de pruebas con distintas amplitudes impiden
+considerar validados el control multivariable o el observador. Ningún
+controlador u observador se ha ejecutado físicamente; antes de una nueva prueba
+se requiere una lectura fresca de $T_1$ y autorización explícita.
 
 \bibliographystyle{ifacconf}
 \bibliography{referencias}
