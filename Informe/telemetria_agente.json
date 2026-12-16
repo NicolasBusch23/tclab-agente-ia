@@ -2,12 +2,13 @@
   "inicio_matlab_datetime_now": "2026-12-16T02:37:10.004",
   "zona_horaria": "hora local de MATLAB",
   "matlab_version": "R2026b",
-  "estado": "continuacion de Partes 1--5; no se inicio otra prueba fisica",
+  "estado": "informe en revision; no se inicio una nueva prueba fisica durante esta revision; comunicacion Arduino posterior perdida y salidas no confirmadas",
   "fin_bloque_inicial_matlab_datetime": "2026-12-16T03:01:01.808",
-  "ultima_actualizacion_matlab_datetime": "2026-12-16T03:05:17.440",
+  "ultima_actualizacion_matlab_datetime": "2026-12-16T13:28:53.209",
   "ultima_verificacion_matlab_datetime": "2026-12-16T02:59:27.971",
-  "T1_ultima_lectura_C": 28.15,
-  "tiempo_transcurrido_desde_inicio_s": 1687.437,
+  "T1_ultima_lectura_bloque_inicial_C": 28.15,
+  "tiempo_transcurrido_bloque_inicial_hasta_ultima_actualizacion_s": 1687.437,
+  "alcance_contadores": "Las autorizaciones e intervenciones manuales registradas abajo corresponden al bloque inicial; no existe un contador consolidado para todas las sesiones posteriores.",
   "pruebas_fisicas": [
     {
       "parte": 1,
@@ -26,9 +27,98 @@
         "K_C_por_pct": 1.06894,
         "tau_s": 279.224
       }
+    },
+    {
+      "parte": 1,
+      "marca_inicio_absoluta": null,
+      "duracion_s": 450.0,
+      "muestras": 451,
+      "Ts_s": 1.0,
+      "Ta_C": 28.69,
+      "heater1_pct": 15,
+      "heater2_pct": 0,
+      "T1_max_C": 41.10,
+      "T1_final_C": 41.06,
+      "corte_termico": false,
+      "modelo_primer_orden": {
+        "K_C_por_pct": 0.97457,
+        "tau_s": 240.161
+      }
+    },
+    {
+      "parte": 1,
+      "marca_inicio_absoluta": null,
+      "duracion_s": 600.0,
+      "muestras": 601,
+      "Ts_s": 1.0,
+      "Ta_C": 28.20,
+      "T1_inicial_C": 28.40,
+      "heater1_pct": 15,
+      "heater2_pct": 0,
+      "T1_max_C": 42.03,
+      "T1_final_C": 41.79,
+      "corte_termico": false,
+      "modelo_primer_orden": {
+        "K_C_por_pct": 0.98540,
+        "tau_s": 248.847
+      }
+    },
+    {
+      "parte": 1,
+      "marca_inicio_absoluta": null,
+      "duracion_s": 600.0,
+      "muestras": 601,
+      "Ts_s": 1.0,
+      "Ta_C": 28.84,
+      "T1_inicial_C": 28.35,
+      "heater1_pct": 10,
+      "heater2_pct": 0,
+      "T1_max_C": 36.66,
+      "T1_final_C": 36.66,
+      "corte_termico": false,
+      "modelo_primer_orden": {
+        "K_C_por_pct": 0.90205,
+        "tau_s": 220.779
+      }
     }
   ],
-  "temperatura_ambiente_Ta_C": 28.35,
+  "intentos_fisicos_parte5": [
+    {
+      "archivo": "observador_parte5_parcial_20261216_121108.mat",
+      "muestras": 1083,
+      "tiempo_final_s": 1082.02,
+      "muestras_controlador": 379,
+      "T1_max_C": 45.45,
+      "T1_final_C": 42.52,
+      "u_final_registrada_pct": 17.32,
+      "resultado": "interrumpido por perdida de comunicacion host-cliente con Arduino; no es una validacion completa"
+    },
+    {
+      "archivo": "observador_parte5_parcial_20261216_124703.mat",
+      "muestras": 751,
+      "tiempo_final_s": 750.01,
+      "muestras_controlador": 0,
+      "T1_max_C": 43.99,
+      "T1_final_C": 43.01,
+      "u_final_registrada_pct": 15.0,
+      "criterio_estabilidad_s": 160,
+      "resultado": "precalentamiento agotado sin declarar estabilidad; archivo corresponde al criterio antiguo"
+    }
+  ],
+  "ultimo_intento_comunicacion": {
+    "marca_mensaje": "2026-12-16T13:03:13.889-05:00",
+    "resultado": "perdida host-cliente al intentar escribir PWM antes del preflight",
+    "preflight_completado": false,
+    "salidas_cero_confirmadas": false
+  },
+  "configuracion_estabilidad_vigente": {
+    "ventana_s": 60,
+    "subventana_s": 15,
+    "banda_semiancho_C": 1.0,
+    "pendiente_maxima_C_por_s": 0.001,
+    "probada_fisicamente": false
+  },
+  "temperatura_ambiente_Ta_C_bloque_inicial": 28.35,
   "autorizaciones_de_herramientas_aprobadas": 0,
   "autorizaciones_experimentales": 2,
   "intervenciones_manuales": 2,
