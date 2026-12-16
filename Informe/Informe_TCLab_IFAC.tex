@@ -105,6 +105,30 @@ se ha medido; por tanto, este modelo todavía no se despliega en hardware.
   \caption{Comparación de la respuesta continua y la discretización ZOH de la Parte 2.}
   \label{fig:parte2_zoh}
 \end{figure}
+\subsection{Parte 3: control de seguimiento}
+En simulación se aplicaron cambios de referencia de $0$ a $5\,^\circ
+\mathrm{C}$ y luego a $2\,^\circ\mathrm{C}$ respecto al equilibrio. Para la
+realimentación con prealimentación se usó
+\[
+  \Delta u_k=K_{\mathrm{ff}}r_k-K_{\mathrm{fb}}\Delta T_{1,k},
+\]
+con $K_{\mathrm{fb}}=2.79850$ y $K_{\mathrm{ff}}=3.73401$ \%/$^\circ$C, y
+polo cerrado $z=0.995$. La entrada simulada permaneció entre 13.89 \% y
+38.67 \%, con error final de $0.0191\,^\circ\mathrm{C}$.
+
+Para el controlador integral se usó
+$\eta_{k+1}=\eta_k+r_k-\Delta T_{1,k}$ y
+$\Delta u_k=-K_x\Delta T_{1,k}+K_i\eta_k$, con $K_x=10.26651$,
+$K_i=0.03734$ y polos $0.99$ y $0.995$. Con saturación de $u$ entre 0 \% y
+50 \%, la simulación produjo entradas entre 18.60 \% y 30.70 \% y error final
+de $0.0380\,^\circ\mathrm{C}$. Ambos diseños son resultados de simulación con
+el modelo provisional y no se han probado en la planta.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/parte3_controladores.pdf}
+  \caption{Simulación de los controladores de seguimiento de la Parte 3.}
+  \label{fig:parte3_control}
+\end{figure}
 
 \section{Metodología y telemetría del agente}
 El arnés registra la asistencia de GitHub Copilot (modo Agent en Visual Studio
