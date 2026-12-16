@@ -44,6 +44,7 @@ end
 if exist('a', 'var') ~= 1 || ~isa(a, 'arduino')
     a = arduino();
 end
+scriptDirectory = fileparts(mfilename('fullpath'));
 h1 = @(nivel) writePWMDutyCycle(a, 'D3', max(0, min(100, nivel))*0.9/100);
 h2 = @(nivel) writePWMDutyCycle(a, 'D5', max(0, min(100, nivel))*0.5/100);
 led = @(nivel) writePWMDutyCycle(a, 'D9', max(0, min(1, nivel)));
@@ -94,40 +95,76 @@ fprintf('t = %6.2f s, T1 = %6.2f °C, u = %3.0f %%\n', t(1), T1(1), u(1));
 
 marcaInicio = datetime('now');
 marcaInicio.Format = 'yyyy-MM-dd''T''HH:mm:ss.SSS';
-h1(uTest);
-reloj = tic;
 kFinal = 1;
 corteTermico = false;
-for k = 2:nMax
-    espera = (k - 1)*Ts - toc(reloj);
-    if espera > 0
-        pause(espera);
+try
+    h1(uTest);
+    reloj = tic;
+    for k = 2:nMax
+        espera = (k - 1)*Ts - toc(reloj);
+        if espera > 0
+            pause(espera);
+        end
+        t(k) = toc(reloj);
+        T1(k) = 100*readVoltage(a, 'A0');
+        kFinal = k;
+        if T1(k) >= limiteTermico
+            h1(0);
+            h2(0);
+            u(k) = 0;
+            corteTermico = true;
+        else
+            u(k) = uTest;
+        end
+        fprintf('t = %6.2f s, T1 = %6.2f °C, u = %3.0f %%\n', ...
+            t(k), T1(k), u(k));
+        if corteTermico
+            warning('TCLab:ThermalLimitReached', ...
+                'Se alcanzó %.2f °C; ambos calentadores se apagaron y la prueba se abortó.', T1(k));
+            break;
+        end
     end
-    t(k) = toc(reloj);
-    T1(k) = 100*mean(arrayfun(@(~) readVoltage(a, 'A0'), ones(10, 1)));
-    kFinal = k;
-    if T1(k) >= limiteTermico
+
+    if ~corteTermico
         h1(0);
         h2(0);
-        u(k) = 0;
-        corteTermico = true;
-    else
-        u(k) = uTest;
+        u(kFinal) = 0;
+        fprintf('t = %6.2f s, T1 = %6.2f °C, u =   0 %% (fin de prueba)\n', ...
+            t(kFinal), T1(kFinal));
     end
-    fprintf('t = %6.2f s, T1 = %6.2f °C, u = %3.0f %%\n', t(k), T1(k), u(k));
-    if corteTermico
-        warning('TCLab:ThermalLimitReached', ...
-            'Se alcanzó %.2f °C; ambos calentadores se apagaron y la prueba se abortó.', T1(k));
-        break;
+catch ME
+    try
+        readVoltage(a, 'A0');
+    catch recoveryReadError
+        warning('TCLab:RecoveryReadFailed', ...
+            'No se pudo vaciar el búfer leyendo A0: %s', recoveryReadError.message);
     end
-end
-
-if ~corteTermico
-    h1(0);
-    h2(0);
-    u(kFinal) = 0;
-    fprintf('t = %6.2f s, T1 = %6.2f °C, u =   0 %% (fin de prueba)\n', ...
-        t(kFinal), T1(kFinal));
+    apagarCalentadores(a);
+    marcaFinIntento = datetime('now');
+    marcaFinIntento.Format = 'yyyy-MM-dd''T''HH:mm:ss.SSS';
+    datosAbortados = struct('t_s', t(1:kFinal), ...
+        'T1_C', T1(1:kFinal), 'u_pct', u(1:kFinal), ...
+        'Ta_C', Ta_parte1, 'Ts_s', Ts, 'uTest_pct', uTest, ...
+        'limiteTermico_C', limiteTermico, 'corteTermico', false, ...
+        'estado', 'interrumpida_por_error', 'error', ME.message, ...
+        'inicioMatlabDatetime', char(marcaInicio), ...
+        'finMatlabDatetime', char(marcaFinIntento));
+    marcaArchivoAbortado = datetime('now');
+    marcaArchivoAbortado.Format = 'yyyyMMdd_HHmmss';
+    nombreArchivoAbortado = sprintf( ...
+        'datos_parte1_abortado_u%g_pct_%s.mat', ...
+        uTest, char(marcaArchivoAbortado));
+    try
+        save(fullfile(scriptDirectory, nombreArchivoAbortado), ...
+            'datosAbortados');
+        fprintf('Adquisición interrumpida; tramo parcial archivado en %s\n', ...
+            nombreArchivoAbortado);
+    catch archiveError
+        warning('TCLab:PartialArchiveFailed', ...
+            'No se pudo guardar el tramo parcial: %s', archiveError.message);
+    end
+    clear apagado;
+    rethrow(ME);
 end
 
 marcaFin = datetime('now');
@@ -158,7 +195,6 @@ datos = struct('t_s', t(1:kFinal), 'T1_C', T1(1:kFinal), ...
     'inicioMatlabDatetime', char(marcaInicio), ...
     'finMatlabDatetime', char(marcaFin));
 projectRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-scriptDirectory = fileparts(mfilename('fullpath'));
 save(fullfile(scriptDirectory, 'datos_parte1.mat'), 'datos');
 marcaArchivo = datetime('now');
 marcaArchivo.Format = 'yyyyMMdd_HHmmss';
