@@ -1,7 +1,7 @@
 scriptDirectory = fileparts(mfilename('fullpath'));
 projectRoot = fileparts(fileparts(scriptDirectory));
 part1DataPath = fullfile(projectRoot, 'Códigos', 'Parte 1', ...
-    'datos_parte1.mat');
+    'datos_parte1_u15_pct_20261216_035549.mat');
 load(part1DataPath, 'datos');
 
 if ~isfield(datos, 'modelo') || ...

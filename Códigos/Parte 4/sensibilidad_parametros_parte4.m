@@ -4,7 +4,8 @@ part1Directory = fullfile(projectRoot, 'Códigos', 'Parte 1');
 runFiles = { ...
     fullfile(part1Directory, 'datos_parte1_u20pct.mat'), ...
     fullfile(part1Directory, 'datos_parte1_u15pct.mat'), ...
-    fullfile(part1Directory, 'datos_parte1.mat')};
+    fullfile(part1Directory, 'datos_parte1_u15_pct_20261216_035549.mat'), ...
+    fullfile(part1Directory, 'datos_parte1_u10_pct_20261216_062131.mat')};
 runs = cell(size(runFiles));
 for k = 1:numel(runFiles)
     loaded = load(runFiles{k}, 'datos');
@@ -70,7 +71,7 @@ for i = 1:numel(parameterNames)
         relativeSensitivity(i));
 end
 fprintf(['Analisis local; no es una identificacion independiente. ', ...
-    'Solo se probaron dos niveles de entrada distintos en la planta.\n']);
+    'Se probaron tres niveles de entrada distintos en la planta.\n']);
 
 fig = figure('Color', 'w');
 bar(perturbedRmse);

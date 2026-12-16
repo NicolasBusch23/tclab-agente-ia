@@ -17,7 +17,7 @@
 \begin{abstract}
 Este informe documenta la adquisición, identificación y diseño de controladores
 para una planta térmica TCLab, usando exclusivamente el calentador y el sensor
-del canal 1. Se analizan tres corridas físicas autorizadas, una comparación del
+del canal 1. Se analizan cuatro corridas físicas autorizadas, una comparación del
 balance de energía no lineal con las mediciones y sensibilidades locales de
 parámetros. Los modelos multivariables, controladores y observador se estudian
 en simulación; no se presentan como validados en hardware.
@@ -89,8 +89,11 @@ discretizó con $T_s=0.35\,\mathrm{s}$ mediante ZOH. Antes de usar este período
 en la planta real se debe verificar que el tiempo de ejecución de cada ciclo,
 incluida la comunicación serial, sea menor que $0.35\,\mathrm{s}$. La respuesta
 se ajustó inicialmente a un modelo de primer orden y se comparó con las otras
-corridas disponibles; falta una tercera amplitud distinta para validación.
-Con $\tau=248.847$ s, el cociente de simulación $T_s/\tau=0.00141$ hace que
+corridas disponibles. Se cubren tres niveles de entrada (10, 15 y 20\%), aunque
+el ajuste del balance con las cuatro trazas es intramuestra y no constituye
+validación independiente. Para las Partes 2--3 se conservó el ajuste individual
+de la repetición extendida al 15\%, con $\tau=248.847$ s. El cociente de
+simulación $T_s/\tau=0.00141$ hace que
 la discretización represente con alta resolución la dinámica lenta; no implica
 que el ciclo serial real cumpla ese período. En el modelo de desviaciones de
 la Parte 2, $y_k=\Delta T_{1,k}$, por lo que $C_d=1$ y $D_d=0$.
@@ -247,15 +250,16 @@ $1$ y $0.5\,^\circ$C; el resultado se presenta en
 $14.85$--$17.30\%$ (realimentación) y $15.00$--$16.70\%$ (acción integral).
 \subsubsection{Sensibilidad local de parámetros}
 Se perturbó cada uno de los seis parámetros no nulos individualmente en
-$\pm10\%$, manteniendo los restantes en sus valores nominales, y se calculó el RMSE conjunto sobre las
-tres trazas de la Parte 1 ($N=1353$ muestras). El RMSE nominal fue
-$3.1417\,^\circ$C. La \cref{tab:sensibilidad_parte4} muestra la respuesta
+$\pm10\%$, manteniendo los restantes en sus valores nominales, y se calculó el
+RMSE conjunto sobre cuatro trazas de la Parte 1 (tres niveles de entrada;
+$N=1954$ muestras). El RMSE nominal fue
+$2.9740\,^\circ$C. La \cref{tab:sensibilidad_parte4} muestra la respuesta
 cuantitativa; $K_u$ es el parámetro con mayor efecto local. Aunque reducir
-$K_u$ en $10\%$ baja el RMSE dentro de muestra a $2.0144\,^\circ$C, también
+$K_u$ en $10\%$ baja el RMSE dentro de muestra a $1.9424\,^\circ$C, también
 reduce la ganancia estática de $0.9995$ a $0.8996\,^\circ$C/\%, alejándola del
 ajuste experimental de primer orden ($0.9854\,^\circ$C/\%). No se adoptó ese
-cambio porque las corridas no alcanzan un equilibrio independiente confirmado
-y solo incluyen dos niveles de entrada distintos.
+cambio: aunque los datos cubren tres niveles, este análisis es local e
+intramuestra y las corridas no confirman un equilibrio independiente.
 \begin{table}[t]
   \centering
   \caption{Sensibilidad OAT del modelo de tres estados: RMSE (°C) al perturbar cada parámetro.}
@@ -264,12 +268,12 @@ y solo incluyen dos niveles de entrada distintos.
     \toprule
     Parámetro & $-10\%$ & $+10\%$ & $S$\\
     \midrule
-    $K_u$ & 2.0144 & 4.3301 & 3.685\\
-    $K_{QHS}$ & 3.5003 & 2.8267 & $-1.072$\\
-    $K_{QS}$ & 2.8202 & 3.4194 & 0.954\\
-    $K_{QA}$ & 3.4728 & 2.8393 & $-1.008$\\
-    $K_{SA}$ & 3.4713 & 2.8362 & $-1.011$\\
-    $K_{AHS}$ & 3.2131 & 3.0795 & $-0.213$\\
+    $K_u$ & 1.9424 & 4.0576 & 3.556\\
+    $K_{QHS}$ & 3.3059 & 2.6821 & $-1.049$\\
+    $K_{QS}$ & 2.6837 & 3.2246 & 0.909\\
+    $K_{QA}$ & 3.2836 & 2.6905 & $-0.997$\\
+    $K_{SA}$ & 3.2776 & 2.6921 & $-0.984$\\
+    $K_{AHS}$ & 3.0438 & 2.9132 & $-0.220$\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -393,14 +397,33 @@ separado.
   \label{fig:respuesta_parte1_15_ext}
 \end{figure}
 
+\subsection{Tercer nivel de entrada al 10 \%}
+Después de una lectura previa $T_a=28.84\,^\circ$C, se adquirieron
+$600\,\mathrm{s}$ a $T_s=1\,\mathrm{s}$ (601 muestras). La comprobación
+interna del arnés midió $T_1(0)=28.35\,^\circ$C, dentro de la tolerancia de
+$0.5\,^\circ$C respecto a la referencia; por ello se inició la prueba
+autorizada al 10 \%. Se obtuvo $T_{1,\max}=T_{1,\mathrm{final}}=36.66\,^\circ$C,
+sin corte térmico. El ajuste individual estimó
+$K=0.90205\,^\circ\mathrm{C}/\%$ y $\tau=220.779\,\mathrm{s}$. La corrida no
+alcanzó cinco constantes de tiempo ($5\tau=1103.9\,\mathrm{s}$), de modo que
+el valor final medido no se interpreta como equilibrio estacionario. Los datos
+y la figura vectorial se archivaron por separado.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/respuesta_parte1_u10_pct_20261216_062131.pdf}
+  \caption{Respuesta medida de $T_1$ y potencia $u$ en la corrida al 10 \%.}
+  \label{fig:respuesta_parte1_10}
+\end{figure}
+
 La \cref{fig:parte1_modelo_no_lineal} compara el balance de
-\cref{eq:balance_no_lineal} con las tres corridas. El RMSE conjunto bajó de
-$2.499$ a $0.518\,^\circ$C al ajustar simultáneamente $h$ y $\eta_h$ dentro de
+\cref{eq:balance_no_lineal} con las cuatro corridas (1954 muestras en tres
+niveles de entrada: 10, 15 y 20 \%). El RMSE conjunto bajó de
+$2.421$ a $0.549\,^\circ$C al ajustar simultáneamente $h$ y $\eta_h$ dentro de
 $h\in[1,3]$ W/(m$^2$ K) y $\eta_h\in[0.005,0.020]$ W/\%. El ajuste resultó
-$h=1.000$ W/(m$^2$ K) y $\eta_h=0.007312$ W/\%; $h$ alcanzó el límite inferior,
+$h=1.000$ W/(m$^2$ K) y $\eta_h=0.007192$ W/\%; $h$ alcanzó el límite inferior,
 por lo que el resultado no se considera una identificación concluyente. El
 modelo ajustado tampoco se usa como modelo de control: el equilibrio que
-predice para $u=15\%$ y $T_a=28.20\,^\circ$C es $41.33\,^\circ$C, inferior a
+predice para $u=15\%$ y $T_a=28.20\,^\circ$C es $41.13\,^\circ$C, inferior a
 la medición final de $41.79\,^\circ$C.
 \begin{figure}[t]
   \centering
@@ -410,9 +433,9 @@ la medición final de $41.79\,^\circ$C.
 \end{figure}
 La sensibilidad local OAT del modelo de un estado se calculó con cambios de
 $\pm10\%$ respecto a los valores nominales, antes del ajuste. El RMSE nominal
-combinado fue $2.499\,^\circ$C; al perturbar $h$ se obtuvieron RMSE de
-$2.662$ y $2.343\,^\circ$C para $-10\%$ y $+10\%$, respectivamente; al
-perturbar $\eta_h$, fueron $1.435$ y $3.611\,^\circ$C. Esto identifica a la
+combinado fue $2.421\,^\circ$C; al perturbar $h$ se obtuvieron RMSE de
+$2.577$ y $2.273\,^\circ$C para $-10\%$ y $+10\%$, respectivamente; al
+perturbar $\eta_h$, fueron $1.441$ y $3.442\,^\circ$C. Esto identifica a la
 potencia efectiva como una fuente importante de variación del error, pero las
 perturbaciones locales no sustituyen datos de validación.
 
@@ -426,20 +449,19 @@ prueba se ejecutará solo después de mostrar una lectura fresca de $T_1$ y
 recibir autorización explícita en el chat.
 
 \section{Conclusiones}
-La adquisición inicial permitió obtener un ajuste de primer orden provisional,
-pero las tres corridas solo cubren dos niveles de entrada distintos (15\% y
-20\%); falta un tercer nivel para completar la validación solicitada. El
-balance no lineal ajustado reduce el error dentro de muestra, aunque llega a
-un límite de parámetro y no reproduce suficientemente el valor final; por ello
-no se usó para diseñar los controladores. La sensibilidad OAT de dos parámetros
-en la Parte 1 y cinco en la Parte 4 ya está cuantificada, pero no reemplaza la
-validación con datos independientes.
+Las cuatro corridas físicas cubren tres niveles de entrada (10, 15 y 20\%).
+Los ajustes empíricos de primer orden son provisionales y el balance no lineal,
+ajustado sobre las cuatro trazas, reduce el error dentro de muestra pero llega
+a un límite de parámetro; no se considera validación independiente ni se usó
+para diseñar los controladores. La sensibilidad OAT de dos parámetros en la
+Parte 1 y seis en la Parte 4 está cuantificada, pero no reemplaza una validación
+con datos independientes.
 
 Las Partes 2--5 se completaron como modelos y simulaciones offline: se
 discretizó el modelo empírico, se probaron referencias pequeñas y grandes, se
 comparó el modelo de tres estados con la medición y se graficó cada estado
 simulado junto con su estimación. El error significativo del modelo nominal de
-tres estados y la ausencia de pruebas con distintas amplitudes impiden
+tres estados y la ausencia de pruebas de control en hardware impiden
 considerar validados el control multivariable o el observador. Ningún
 controlador u observador se ha ejecutado físicamente; antes de una nueva prueba
 se requiere una lectura fresca de $T_1$ y autorización explícita.
