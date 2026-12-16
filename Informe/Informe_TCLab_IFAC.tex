@@ -130,6 +130,100 @@ el modelo provisional y no se han probado en la planta.
   \label{fig:parte3_control}
 \end{figure}
 
+\subsection{Parte 4: modelo de tres estados}
+La guía define balances separados para el transistor, el sensor y el
+disipador \citep{guia_tclab}. Con $T_Q$, $T_S$ y $T_{HS}$ como temperaturas
+de esos nodos, los balances son
+\begin{align}
+  \mathcal{C}_Q\dot{T}_Q &=
+  K_{QHS}(T_{HS}-T_Q)+K_{QS}(T_S-T_Q)
+  +K_{QA}(T_a-T_Q)+K_u u,
+  \label{eq:balance_transistor}\\
+  \mathcal{C}_S\dot{T}_S &=
+  K_{QS}(T_Q-T_S)+K_{SA}(T_a-T_S),
+  \label{eq:balance_sensor}\\
+  \mathcal{C}_{HS}\dot{T}_{HS} &=
+  K_{QHS}(T_Q-T_{HS})+K_{AHS}(T_a-T_{HS}),
+  \label{eq:balance_disipador}
+\end{align}
+donde $\mathcal{C}_Q=c_p m_Q$, $\mathcal{C}_S=c_p m_S$ y
+$\mathcal{C}_{HS}=c_Hm_H$. Se usaron los valores nominales de la
+\cref{tab:parametros_parte4}, sin ajustarlos a la única corrida disponible.
+\begin{table*}[t]
+  \centering
+  \caption{Parámetros nominales del modelo multivariable transcritos de la guía.}
+  \label{tab:parametros_parte4}
+  \begin{tabular}{lll}
+    \toprule
+    Parámetro & Valor & Unidad\\
+    \midrule
+    $m_Q,\ m_S,\ m_H$ & $1.9517\times10^{-3},\ 2.3\times10^{-4},\ 6\times10^{-3}$ & kg\\
+    $c_p,\ c_H$ & $1900,\ 880$ & J/(kg K)\\
+    $K_{QHS},\ K_{QS},\ K_{QA}$ & $1/35.7,\ 1/56.55,\ 1/62.5$ & W/K\\
+    $K_{SA},\ K_{AHS}$ & $1/180,\ 1/14$ & W/K\\
+    $K_u$ & $0.053$ & W/\%\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+En desviaciones respecto a $T_a$, se obtiene
+\begin{equation}
+  \dot{x}=Ax+Bu,\quad y=Cx,\quad
+  x=\begin{bmatrix}T_Q-T_a&T_S-T_a&T_{HS}-T_a\end{bmatrix}^{\mathsf T},
+  \quad C=\begin{bmatrix}0&1&0\end{bmatrix},
+  \label{eq:modelo_tres_estados}
+\end{equation}
+con
+\[
+ A=\begin{bmatrix}
+ -0.016637&0.004769&0.007554\\
+  0.040466&-0.053179&0\\
+  0.005305&0&-0.018833
+ \end{bmatrix},\qquad
+ B=\begin{bmatrix}0.014293&0&0\end{bmatrix}^{\mathsf T}.
+\]
+Los rangos discretos de controlabilidad y observabilidad para $T_s=1$ s son
+ambos tres. No obstante, la validación del modelo nominal frente a la prueba
+medida de la Parte 1 arroja RMSE de $4.161\,^\circ$C y error absoluto medio de
+$3.883\,^\circ$C. Por ello, estos parámetros no se consideran identificados
+ni el modelo validado. En simulación, la realimentación de estados usa
+$K_{\mathrm{fb}}=[0.2141,\ 0.7780,\ 0.6565]$ y
+$K_{\mathrm{ff}}=2.3029$; la acción integral usa
+$K_x=[3.7069,\ 2.5639,\ 0.3002]$ y $K_i=0.11514$. Con referencias de
+$5\,^\circ$C y luego $2\,^\circ$C sobre el equilibrio, ambas entradas
+permanecieron dentro de $0$--$50\%$ y el máximo simulado de $T_1$ fue
+$53.34\,^\circ$C. La respuesta se muestra en \cref{fig:parte4_modelo_control}.
+Estos resultados son exclusivamente simulados.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/parte4_modelo_control.pdf}
+  \caption{Comparación del modelo nominal con los datos y simulación de los controladores de la Parte 4.}
+  \label{fig:parte4_modelo_control}
+\end{figure}
+
+\subsection{Parte 5: observador de Luenberger}
+Como solo se mide $T_1$, se estiman los tres estados con
+\begin{equation}
+  \hat{x}_{k+1}=A_d\hat{x}_k+B_d\Delta u_k+
+  L(y_k-C_d\hat{x}_k),\qquad y_k=C_d x_k.
+  \label{eq:observador}
+\end{equation}
+La matriz de salida hace observable el modelo nominal (rango tres). Se
+ubicaron los polos del observador en $[0.94,\ 0.97,\ 0.99]$, con
+$L=[0.00867,\ 0.01328,\ -0.00782]^{\mathsf T}$. En la simulación sin ruido,
+partiendo de un error inicial en la estimación, la norma del error de estado
+al final de 600 s fue $8.96\times10^{-4}\,^\circ$C. Los controladores basados
+en los estados estimados respetaron también $0$--$50\%$; sus errores finales
+de seguimiento fueron $-0.00140\,^\circ$C (realimentación) y
+$-0.00038\,^\circ$C (integral). \Cref{fig:parte5_observador_control} muestra
+la evolución simulada. No se ha probado el observador ni los controladores
+multivariables en el hardware.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/parte5_observador_control.pdf}
+  \caption{Simulación del observador de Luenberger y los controladores de la Parte 5.}
+  \label{fig:parte5_observador_control}
+\end{figure}
+
 \section{Metodología y telemetría del agente}
 El arnés registra la asistencia de GitHub Copilot (modo Agent en Visual Studio
 Code) conectado a MATLAB R2026b mediante el MATLAB MCP Server y MATLAB Agentic
@@ -170,13 +264,21 @@ no es suficiente para validar el comportamiento estacionario.
   \label{fig:respuesta_parte1}
 \end{figure}
 
-Los resultados de las pruebas adicionales, simulación y validación se
-incorporarán al completar las Partes 1--5. Las figuras vectoriales generadas
-por MATLAB se guardarán en \texttt{Informe/figuras/}.
+La validación experimental adicional del modelo de primer orden y la
+verificación física de los controladores siguen pendientes. Cualquier nueva
+prueba se ejecutará solo después de mostrar una lectura fresca de $T_1$ y
+recibir autorización explícita en el chat. Las figuras vectoriales de las
+simulaciones completadas se guardan en \texttt{Informe/figuras/}.
 
 \section{Conclusiones}
-Pendientes de completar con base en los resultados experimentales y de
-simulación.
+La adquisición inicial permitió obtener un ajuste de primer orden provisional,
+mientras que el modelo térmico de tres estados derivado de parámetros
+nominales de la guía aún presenta un error de validación significativo frente
+a los datos medidos. Los controladores y el observador multivariables cumplen
+sus límites en simulación, pero no se deben desplegar en la planta hasta
+validar el modelo con nuevas pruebas autorizadas y verificar el período de
+muestreo en la comunicación MATLAB/Arduino. No se ejecutaron pruebas físicas
+para las Partes 4 y 5.
 
 \bibliographystyle{ifacconf}
 \bibliography{referencias}
