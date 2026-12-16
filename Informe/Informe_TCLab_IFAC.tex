@@ -1,0 +1,122 @@
+\documentclass[a4paper,10pt,twocolumn]{ifacconf}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\begin{document}
+\begin{frontmatter}
+\title{Identificación y control en espacio de estados de una planta TCLab}
+\author[UNAL]{Nombre del estudiante}
+\address[UNAL]{Universidad Nacional de Colombia, Bogotá, Colombia}
+\begin{abstract}
+Este informe documenta la adquisición, identificación y diseño de controladores
+para una planta térmica TCLab, usando exclusivamente el calentador y el sensor
+del canal 1. Los resultados experimentales, simulaciones y parámetros se
+incorporarán al completar cada parte del laboratorio.
+\end{abstract}
+\begin{keyword}
+TCLab, identificación de sistemas, control digital, espacio de estados,
+observador de Luenberger.
+\end{keyword}
+\end{frontmatter}
+
+\section{Introducción}
+El objetivo es obtener y validar modelos dinámicos de la planta, y utilizarlos
+en el diseño de controladores digitales. El canal 1 (Heater 1 y Sensor 1) es el
+único canal operativo utilizado en este trabajo; el Heater 2 se mantiene en
+cero y el Sensor 2 no se utiliza.
+
+\section{Planta y modelo térmico}
+\subsection{Adquisición de datos}
+Las pruebas físicas requieren una lectura previa de $T_1$ como referencia
+ambiente $T_a$ y autorización explícita del usuario antes de aplicar potencia.
+La temperatura se limita a $70\,^\circ\mathrm{C}$ y el apagado de ambos
+calentadores se garantiza mediante \texttt{onCleanup}.
+
+\subsection{Balance de energía de un estado}
+El modelo de un estado representa conjuntamente el transistor y el sensor.
+Los esquemas propios de la planta y de los modelos se muestran en
+\cref{fig:hardware,fig:balance1,fig:balance3}. Los parámetros se ajustarán con
+datos medidos y se contrastarán con el modelo no lineal de balance de energía
+\citep{rivadeneira1,rivadeneira2}.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/esquema_hardware.pdf}
+  \caption{Esquema propio de adquisición: operación exclusiva del canal 1.}
+  \label{fig:hardware}
+\end{figure}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/balance_energia_1estado.pdf}
+  \caption{Balance térmico concentrado de un estado.}
+  \label{fig:balance1}
+\end{figure}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/balance_energia_3estados.pdf}
+  \caption{Esquema térmico ilustrativo de tres nodos acoplados.}
+  \label{fig:balance3}
+\end{figure}
+
+\section{Identificación experimental}
+Se registrarán $t$, $T_1$ y la entrada aplicada $u$ en cada muestra. El período
+de muestreo $T_s$ se seleccionará considerando la dinámica térmica y el tiempo
+de comunicación serial; se verificará que el tiempo de ejecución por ciclo sea
+menor que $T_s$. La respuesta se ajustará inicialmente a un modelo de primer
+orden y se validará frente a otras entradas.
+
+\section{Modelos lineales y control digital}
+La linealización se realizará alrededor de un punto de operación y la
+discretización mediante retención de orden cero. La selección de $T_s$ tendrá
+en cuenta ancho de banda, retardo de muestreo, ruido y limitaciones de
+comunicación \citep{astromwittenmark,franklin}. Las matrices de controlabilidad
+y observabilidad, así como los polos discretos, se reportarán con los
+resultados de las Partes 2--5.
+\begin{equation}
+  x_{k+1}=A_d x_k+B_d u_k,\qquad y_k=C_d x_k
+  \label{eq:modelo_discreto}
+\end{equation}
+La ecuación \eqref{eq:modelo_discreto}, las figuras y las tablas se enlazan
+mediante referencias clicables.
+
+\section{Metodología y telemetría del agente}
+El arnés registra la asistencia de GitHub Copilot (modo Agent en Visual Studio
+Code) conectado a MATLAB R2026b mediante el MATLAB MCP Server y MATLAB Agentic
+Toolkit \citep{mathworks_mcp,mathworks_agentic}. Las reglas operativas y de
+seguridad se documentan en \texttt{copilot\_instructions.md}. La telemetría se
+almacena en \texttt{telemetria\_agente.json}.
+\begin{table}[t]
+  \centering
+  \caption{Registro de ejecución del arnés.}
+  \label{tab:telemetria}
+  \begin{tabular}{ll}
+    \toprule
+    Campo & Valor \\
+    \midrule
+    Inicio & \texttt{(ver telemetria\_agente.json)} \\
+    Finalización & Pendiente \\
+    Tiempo transcurrido & Pendiente \\
+    Autorizaciones de herramientas & Pendiente \\
+    Intervenciones manuales & Pendiente \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Resultados}
+Los resultados de adquisición, simulación y validación se incorporarán al
+completar las Partes 0--5. Las figuras vectoriales generadas por MATLAB se
+guardarán en \texttt{Informe/figuras/}.
+
+\section{Conclusiones}
+Pendientes de completar con base en los resultados experimentales y de
+simulación.
+
+\bibliographystyle{ifacconf}
+\bibliography{referencias}
+\end{document}

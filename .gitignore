@@ -1,0 +1,32 @@
+# LaTeX build products
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+
+# MATLAB editor, cache, and compiled artifacts
+*.asv
+*.autosave
+*.mex*
+*.slxc
+codegen/
+slprj/
+
+# Operating-system/editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+
+# Local agent skills and source PDFs retained outside the repository
+.agents/
+/Guías para TCLab/*.pdf
+/Referencia Rivadeneira/*.pdf
