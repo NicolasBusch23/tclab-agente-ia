@@ -97,36 +97,50 @@ fprintf(['Control con observador (simulacion): u realimentado = [%.2f, %.2f] %%,
 fprintf('El observador y los controladores no se han probado en hardware.\n');
 
 fig = figure('Color', 'w');
-tiledlayout(fig, 2, 2);
-nexttile;
-plot(t, Teq + (C*xFeedback)', 'b-', ...
-    t, Teq + (C*xHatFeedback)', 'c--', ...
-    t, Teq + reference, 'k:', 'LineWidth', 1.1);
-ylabel('T_1 (°C)');
-title('Realimentacion con estimacion de estados');
-legend('Planta simulada', 'Salida estimada', 'Referencia', ...
-    'Location', 'southeast');
-grid on;
-nexttile;
-stairs(t, uFeedback, 'b-', 'LineWidth', 1.1);
-ylabel('u (%)');
-title('Accion de control');
-grid on;
+tiledlayout(fig, 3, 2);
+stateLabels = {'T_Q', 'T_S', 'T_{HS}'};
+for stateIndex = 1:3
+    nexttile;
+    trueState_C = model.Ta_C + model.xEq_C(stateIndex) + ...
+        xFeedback(stateIndex,:);
+    estimatedState_C = model.Ta_C + model.xEq_C(stateIndex) + ...
+        xHatFeedback(stateIndex,:);
+    trueIntegralState_C = model.Ta_C + model.xEq_C(stateIndex) + ...
+        xIntegral(stateIndex,:);
+    estimatedIntegralState_C = model.Ta_C + model.xEq_C(stateIndex) + ...
+        xHatIntegral(stateIndex,:);
+    plot(t, trueState_C, 'b-', t, estimatedState_C, 'c--', ...
+        t, trueIntegralState_C, 'r-', ...
+        t, estimatedIntegralState_C, 'm--', 'LineWidth', 1.1);
+    xlabel('Tiempo (s)');
+    ylabel(sprintf('%s (°C)', stateLabels{stateIndex}));
+    title(sprintf('Estado %s', stateLabels{stateIndex}));
+    legend('Realimentación', 'Estimación', ...
+        'Integral', 'Estimación integral', 'Location', 'best');
+    grid on;
+end
 nexttile;
 plot(t, errorFeedback', 'LineWidth', 1.0);
 xlabel('Tiempo (s)');
 ylabel('Error de estimacion (°C)');
-legend('T_Q', 'T_S', 'T_{HS}', 'Location', 'northeast');
+legend('T_Q', 'T_S', 'T_{HS}', 'Location', 'best');
+title('Error de estados: realimentación');
 grid on;
 nexttile;
-plot(t, Teq + (C*xIntegral)', 'r-', ...
-    t, Teq + (C*xHatIntegral)', 'm--', ...
-    t, Teq + reference, 'k:', 'LineWidth', 1.1);
+plot(t, errorIntegral', 'LineWidth', 1.0);
 xlabel('Tiempo (s)');
-ylabel('T_1 (°C)');
-title('Control integral con observador');
-legend('Planta simulada', 'Salida estimada', 'Referencia', ...
-    'Location', 'southeast');
+ylabel('Error de estimacion (°C)');
+legend('T_Q', 'T_S', 'T_{HS}', 'Location', 'best');
+title('Error de estados: acción integral');
+grid on;
+nexttile;
+stairs(t, uFeedback, 'b-', 'LineWidth', 1.1);
+hold on;
+stairs(t, uIntegral, 'r-', 'LineWidth', 1.1);
+xlabel('Tiempo (s)');
+ylabel('u (%)');
+legend('Realimentacion', 'Accion integral', 'Location', 'best');
+title('Acciones de control');
 grid on;
 exportgraphics(fig, fullfile(projectRoot, 'Informe', 'figuras', ...
     'parte5_observador_control.pdf'), 'ContentType', 'vector');
