@@ -53,7 +53,7 @@ h1(0);
 h2(0);
 led(0);
 
-T1Actual = 100*mean(arrayfun(@(~) readVoltage(a, 'A0'), ones(10, 1)));
+T1Actual = 100*readVoltage(a, 'A0');
 
 if ~autorizada
     Ta_parte1 = T1Actual;
