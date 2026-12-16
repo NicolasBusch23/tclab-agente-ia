@@ -110,9 +110,23 @@ almacena en \texttt{telemetria\_agente.json}.
 \end{table}
 
 \section{Resultados}
-Los resultados de adquisición, simulación y validación se incorporarán al
-completar las Partes 0--5. Las figuras vectoriales generadas por MATLAB se
-guardarán en \texttt{Informe/figuras/}.
+\subsection{Primera prueba de la Parte 1}
+La corrida inicial autorizada usó $u=20\%$, $T_s=1\,\mathrm{s}$ y duró
+$300\,\mathrm{s}$ (301 muestras). Se obtuvo $T_{1,\max}=42.23\,^\circ
+\mathrm{C}$ y $T_{1,\mathrm{final}}=42.13\,^\circ\mathrm{C}$, sin activar el
+corte térmico. El ajuste preliminar de primer orden estimó
+$K=1.06894\,^\circ\mathrm{C}/\%$ y $\tau=279.224\,\mathrm{s}$. Estos parámetros
+son provisionales hasta contrastar la respuesta con otras entradas.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/respuesta_parte1.pdf}
+  \caption{Respuesta medida de $T_1$ y potencia $u$ en la primera corrida.}
+  \label{fig:respuesta_parte1}
+\end{figure}
+
+Los resultados de las pruebas adicionales, simulación y validación se
+incorporarán al completar las Partes 1--5. Las figuras vectoriales generadas
+por MATLAB se guardarán en \texttt{Informe/figuras/}.
 
 \section{Conclusiones}
 Pendientes de completar con base en los resultados experimentales y de

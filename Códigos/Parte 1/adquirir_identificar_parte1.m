@@ -70,6 +70,8 @@ t(1) = 0;
 T1(1) = T1Actual;
 fprintf('t = %6.2f s, T1 = %6.2f °C, u = %3.0f %%\n', t(1), T1(1), u(1));
 
+marcaInicio = datetime('now');
+marcaInicio.Format = 'yyyy-MM-dd''T''HH:mm:ss.SSS';
 h1(uTest);
 reloj = tic;
 kFinal = 1;
@@ -98,6 +100,8 @@ for k = 2:nMax
     end
 end
 
+marcaFin = datetime('now');
+marcaFin.Format = 'yyyy-MM-dd''T''HH:mm:ss.SSS';
 if kFinal < 8
     warning('TCLab:InsufficientDataForFit', ...
         'Se guardarán las muestras, pero no hay datos suficientes para ajustar el modelo.');
@@ -120,7 +124,9 @@ end
 datos = struct('t_s', t(1:kFinal), 'T1_C', T1(1:kFinal), ...
     'u_pct', u(1:kFinal), 'Ta_C', Ta_parte1, 'Ts_s', Ts, ...
     'uTest_pct', uTest, 'limiteTermico_C', limiteTermico, ...
-    'corteTermico', corteTermico, 'modelo', modelo);
+    'corteTermico', corteTermico, 'modelo', modelo, ...
+    'inicioMatlabDatetime', char(marcaInicio), ...
+    'finMatlabDatetime', char(marcaFin));
 projectRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 save(fullfile(fileparts(mfilename('fullpath')), 'datos_parte1.mat'), 'datos');
 

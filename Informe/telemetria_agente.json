@@ -2,9 +2,31 @@
   "inicio_matlab_datetime_now": "2026-12-16T02:37:10.004",
   "zona_horaria": "hora local de MATLAB",
   "matlab_version": "R2026b",
-  "estado": "infraestructura y Parte 0 listos; esperando autorización para Parte 1",
-  "pruebas_fisicas": [],
+  "estado": "prueba inicial de Parte 1 completada; se requiere enfriamiento antes de otra corrida",
+  "ultima_verificacion_matlab_datetime": "2026-12-16T02:54:53.394",
+  "tiempo_transcurrido_desde_inicio_s": 1063.39,
+  "pruebas_fisicas": [
+    {
+      "parte": 1,
+      "marca_inicio_absoluta": null,
+      "nota_marca_inicio": "La primera corrida no guardó hora de pared; sí registró el tiempo relativo.",
+      "duracion_s": 300.0,
+      "muestras": 301,
+      "Ts_s": 1.0,
+      "Ta_C": 28.35,
+      "heater1_pct": 20,
+      "heater2_pct": 0,
+      "T1_max_C": 42.23,
+      "T1_final_C": 42.13,
+      "corte_termico": false,
+      "modelo_primer_orden": {
+        "K_C_por_pct": 1.06894,
+        "tau_s": 279.224
+      }
+    }
+  ],
   "temperatura_ambiente_Ta_C": 28.35,
   "autorizaciones_de_herramientas_aprobadas": 0,
+  "autorizaciones_experimentales": 2,
   "intervenciones_manuales": 0
 }
