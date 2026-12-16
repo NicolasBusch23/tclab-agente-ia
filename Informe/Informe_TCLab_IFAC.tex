@@ -111,43 +111,19 @@ almacena en \texttt{telemetria\_agente.json}.
 \end{table}
 
 \section{Resultados}
-\subsection{Observación histórica de estabilización}
-Como referencia cualitativa, el usuario recuerda un ensayo previo con
-$u=15\%$ que llegó aproximadamente a un valor estable alrededor de
-$385\,\mathrm{s}$. No se dispone de las temperaturas de ese ensayo ni de un
-criterio cuantitativo de estabilización; por ello, esta observación no se usa
-para calcular ni ajustar parámetros.
-
 \subsection{Primera prueba de la Parte 1}
 La corrida inicial autorizada usó $u=20\%$, $T_s=1\,\mathrm{s}$ y duró
 $300\,\mathrm{s}$ (301 muestras). Se obtuvo $T_{1,\max}=42.23\,^\circ
 \mathrm{C}$ y $T_{1,\mathrm{final}}=42.13\,^\circ\mathrm{C}$, sin activar el
 corte térmico. El ajuste preliminar de primer orden estimó
 $K=1.06894\,^\circ\mathrm{C}/\%$ y $\tau=279.224\,\mathrm{s}$. Estos parámetros
-son provisionales hasta contrastar la respuesta con otras entradas. La
-diferencia entre esta estimación y el tiempo aproximado del ensayo previo se
-explora mediante simulación, sin tratar la observación como dato de ajuste.
+son provisionales hasta contrastar la respuesta con otras entradas; la corrida
+no es suficiente para validar el comportamiento estacionario.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figuras/respuesta_parte1.pdf}
   \caption{Respuesta medida de $T_1$ y potencia $u$ en la primera corrida.}
   \label{fig:respuesta_parte1}
-\end{figure}
-
-\subsection{Simulación del escalón de referencia}
-Se simuló $u=15\%$ con el modelo preliminar identificado en la corrida
-reciente. A $385\,\mathrm{s}$ la salida simulada aún no llega al estado
-estacionario predicho por ese modelo. Esta extrapolación sirve para comparar
-escalas de tiempo, pero requiere validación experimental. El modelo usado fue
-$K=1.06894\,^\circ\mathrm{C}/\%$ y $\tau=279.224\,\mathrm{s}$; predice
-$T_1(385\,\mathrm{s})=40.34\,^\circ\mathrm{C}$, equivalente al $74.8\%$ del
-cambio final, y una asíntota de $44.38\,^\circ\mathrm{C}$. Su referencia de
-$5\tau$ es $1396.1\,\mathrm{s}$, no los 385 s del recuerdo histórico.
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figuras/simulacion_referencia_15pct.pdf}
-  \caption{Respuesta simulada del modelo preliminar ante un escalón de 15 \%.}
-  \label{fig:simulacion_15pct}
 \end{figure}
 
 Los resultados de las pruebas adicionales, simulación y validación se

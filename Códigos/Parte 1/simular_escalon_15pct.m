@@ -1,5 +1,4 @@
 scriptDirectory = fileparts(mfilename('fullpath'));
-projectRoot = fileparts(fileparts(scriptDirectory));
 load(fullfile(scriptDirectory, 'datos_parte1.mat'), 'datos');
 
 if ~isfield(datos, 'modelo') || ...
@@ -63,6 +62,5 @@ xlabel('Tiempo (s)');
 ylabel('u (%)');
 grid on;
 
-figureDirectory = fullfile(projectRoot, 'Informe', 'figuras');
-exportgraphics(fig, fullfile(figureDirectory, ...
+exportgraphics(fig, fullfile(scriptDirectory, ...
     'simulacion_referencia_15pct.pdf'), 'ContentType', 'vector');
