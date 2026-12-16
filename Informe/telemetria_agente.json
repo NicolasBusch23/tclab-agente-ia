@@ -2,11 +2,12 @@
   "inicio_matlab_datetime_now": "2026-12-16T02:37:10.004",
   "zona_horaria": "hora local de MATLAB",
   "matlab_version": "R2026b",
-  "estado": "bloque inicial completo; prueba inicial de Parte 1 registrada; ventilador apagado",
+  "estado": "simulacion de referencia a 15 % completa; no se inicio otra prueba fisica",
   "fin_bloque_inicial_matlab_datetime": "2026-12-16T03:01:01.808",
+  "ultima_actualizacion_matlab_datetime": "2026-12-16T03:05:17.440",
   "ultima_verificacion_matlab_datetime": "2026-12-16T02:59:27.971",
   "T1_ultima_lectura_C": 28.15,
-  "tiempo_transcurrido_desde_inicio_s": 1431.804,
+  "tiempo_transcurrido_desde_inicio_s": 1687.437,
   "pruebas_fisicas": [
     {
       "parte": 1,
@@ -27,15 +28,22 @@
       }
     }
   ],
-  "ensayo_historico_informado_por_usuario": {
-    "datos_brutos_disponibles": false,
+  "referencia_historica_informada_por_usuario": {
     "u_pct": 15,
-    "Ta_C": 24.542,
-    "Tss_C": 38.6022,
-    "deltaT_C": 14.0602,
-    "K_C_por_pct": 0.9373467,
-    "cinco_tau_s": 385,
-    "tau_s": 77
+    "tiempo_aproximado_estabilizacion_s": 385,
+    "uso": "referencia cualitativa; no utilizada para estimar parametros"
+  },
+  "simulacion_referencia_15pct": {
+    "fuente_parametros": "ajuste preliminar de la corrida fisica Parte 1 a 20 %",
+    "K_C_por_pct": 1.06894,
+    "tau_s": 279.224,
+    "Ta_C": 28.35,
+    "u_pct": 15,
+    "T1_a_385_s_C": 40.34,
+    "fraccion_del_cambio_final_a_385_s": 0.748,
+    "T1_asintotica_C": 44.38,
+    "cinco_tau_s": 1396.1,
+    "solo_simulacion": true
   },
   "temperatura_ambiente_Ta_C": 28.35,
   "autorizaciones_de_herramientas_aprobadas": 0,
