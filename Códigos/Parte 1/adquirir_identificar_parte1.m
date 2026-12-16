@@ -122,6 +122,14 @@ for k = 2:nMax
     end
 end
 
+if ~corteTermico
+    h1(0);
+    h2(0);
+    u(kFinal) = 0;
+    fprintf('t = %6.2f s, T1 = %6.2f °C, u =   0 %% (fin de prueba)\n', ...
+        t(kFinal), T1(kFinal));
+end
+
 marcaFin = datetime('now');
 marcaFin.Format = 'yyyy-MM-dd''T''HH:mm:ss.SSS';
 if kFinal < 8
@@ -150,7 +158,14 @@ datos = struct('t_s', t(1:kFinal), 'T1_C', T1(1:kFinal), ...
     'inicioMatlabDatetime', char(marcaInicio), ...
     'finMatlabDatetime', char(marcaFin));
 projectRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-save(fullfile(fileparts(mfilename('fullpath')), 'datos_parte1.mat'), 'datos');
+scriptDirectory = fileparts(mfilename('fullpath'));
+save(fullfile(scriptDirectory, 'datos_parte1.mat'), 'datos');
+marcaArchivo = datetime('now');
+marcaArchivo.Format = 'yyyyMMdd_HHmmss';
+nombreArchivoCorrida = sprintf('datos_parte1_u%g_pct_%s.mat', ...
+    uTest, char(marcaArchivo));
+save(fullfile(scriptDirectory, nombreArchivoCorrida), 'datos');
+fprintf('Datos archivados en %s\n', nombreArchivoCorrida);
 
 fig = figure('Color', 'w');
 tiledlayout(fig, 2, 1);
@@ -166,6 +181,10 @@ ylabel('u (%)');
 grid on;
 exportgraphics(fig, fullfile(projectRoot, 'Informe', 'figuras', ...
     'respuesta_parte1.pdf'), 'ContentType', 'vector');
+nombreFiguraCorrida = sprintf('respuesta_parte1_u%g_pct_%s.pdf', ...
+    uTest, char(marcaArchivo));
+exportgraphics(fig, fullfile(projectRoot, 'Informe', 'figuras', ...
+    nombreFiguraCorrida), 'ContentType', 'vector');
 
 clear apagado;
 clear h1 h2 led a;

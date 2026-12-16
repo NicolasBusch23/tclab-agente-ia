@@ -89,12 +89,13 @@ mediante referencias clicables.
 Usando el ajuste preliminar de la Parte 1 se obtiene el modelo de desviaciones
 \begin{equation}
   \Delta\dot{T}_1=A_c\Delta T_1+B_c\Delta u,\qquad
-  A_c=-0.00358136,\quad B_c=0.00382824
+  A_c=-0.00416387,\quad B_c=0.00405800
   \label{eq:modelo_continuo_p2}
 \end{equation}
-con $u_{\mathrm{eq}}=20\%$ y $T_{\mathrm{eq}}=49.73\,^\circ\mathrm{C}$ según
-la aproximación identificada. La discretización ZOH para $T_s=0.35\,\mathrm{s}$
-da $A_d=0.99874731$ y $B_d=0.00133904$. Los rangos de controlabilidad y
+con $u_{\mathrm{eq}}=15\%$ y $T_{\mathrm{eq}}=43.31\,^\circ\mathrm{C}$ según
+la aproximación identificada con la prueba adicional. La discretización ZOH
+para $T_s=0.35\,\mathrm{s}$ da $A_d=0.99854371$ y $B_d=0.00141926$. Los
+rangos de controlabilidad y
 observabilidad del modelo de un estado son ambos uno. La respuesta discreta
 coincide con la continua en la simulación numérica de
 \cref{fig:parte2_zoh}. El tiempo de ciclo MATLAB/Arduino para $T_s=0.35$ aún no
@@ -112,15 +113,15 @@ realimentación con prealimentación se usó
 \[
   \Delta u_k=K_{\mathrm{ff}}r_k-K_{\mathrm{fb}}\Delta T_{1,k},
 \]
-con $K_{\mathrm{fb}}=2.79850$ y $K_{\mathrm{ff}}=3.73401$ \%/$^\circ$C, y
-polo cerrado $z=0.995$. La entrada simulada permaneció entre 13.89 \% y
-38.67 \%, con error final de $0.0191\,^\circ\mathrm{C}$.
+con $K_{\mathrm{fb}}=2.49686$ y $K_{\mathrm{ff}}=3.52295$ \%/$^\circ$C, y
+polo cerrado $z=0.995$. La entrada simulada permaneció entre 9.94 \% y
+32.61 \%, con error final de $0.0191\,^\circ\mathrm{C}$.
 
 Para el controlador integral se usó
 $\eta_{k+1}=\eta_k+r_k-\Delta T_{1,k}$ y
-$\Delta u_k=-K_x\Delta T_{1,k}+K_i\eta_k$, con $K_x=10.26651$,
-$K_i=0.03734$ y polos $0.99$ y $0.995$. Con saturación de $u$ entre 0 \% y
-50 \%, la simulación produjo entradas entre 18.60 \% y 30.70 \% y error final
+$\Delta u_k=-K_x\Delta T_{1,k}+K_i\eta_k$, con $K_x=9.54276$,
+$K_i=0.03523$ y polos $0.99$ y $0.995$. Con saturación de $u$ entre 0 \% y
+50 \%, la simulación produjo entradas entre 14.23 \% y 25.33 \% y error final
 de $0.0380\,^\circ\mathrm{C}$. Ambos diseños son resultados de simulación con
 el modelo provisional y no se han probado en la planta.
 \begin{figure}[t]
@@ -148,7 +149,7 @@ de esos nodos, los balances son
 \end{align}
 donde $\mathcal{C}_Q=c_p m_Q$, $\mathcal{C}_S=c_p m_S$ y
 $\mathcal{C}_{HS}=c_Hm_H$. Se usaron los valores nominales de la
-\cref{tab:parametros_parte4}, sin ajustarlos a la única corrida disponible.
+\cref{tab:parametros_parte4}, sin ajustarlos a los datos disponibles.
 \begin{table*}[t]
   \centering
   \caption{Parámetros nominales del modelo multivariable transcritos de la guía.}
@@ -182,17 +183,20 @@ con
  B=\begin{bmatrix}0.014293&0&0\end{bmatrix}^{\mathsf T}.
 \]
 Los rangos discretos de controlabilidad y observabilidad para $T_s=1$ s son
-ambos tres. No obstante, la validación del modelo nominal frente a la prueba
-medida de la Parte 1 arroja RMSE de $4.161\,^\circ$C y error absoluto medio de
-$3.883\,^\circ$C. Por ello, estos parámetros no se consideran identificados
-ni el modelo validado. En simulación, la realimentación de estados usa
+ambos tres. No obstante, al comparar el modelo nominal con la prueba medida de 15 \% de la
+Parte 1 se obtiene RMSE de $2.960\,^\circ$C, error absoluto medio de
+$2.826\,^\circ$C y error máximo de $3.858\,^\circ$C. Por ello, estos parámetros
+no se consideran identificados ni el modelo validado. En simulación, la
+realimentación de estados usa
 $K_{\mathrm{fb}}=[0.2141,\ 0.7780,\ 0.6565]$ y
 $K_{\mathrm{ff}}=2.3029$; la acción integral usa
 $K_x=[3.7069,\ 2.5639,\ 0.3002]$ y $K_i=0.11514$. Con referencias de
-$5\,^\circ$C y luego $2\,^\circ$C sobre el equilibrio, ambas entradas
-permanecieron dentro de $0$--$50\%$ y el máximo simulado de $T_1$ fue
-$53.34\,^\circ$C. La respuesta se muestra en \cref{fig:parte4_modelo_control}.
-Estos resultados son exclusivamente simulados.
+$5\,^\circ$C y luego $2\,^\circ$C sobre el equilibrio de
+$43.68\,^\circ$C, la entrada varió entre $13.12$--$26.51\%$ para la
+realimentación y $14.93$--$23.48\%$ para la acción integral; el máximo
+simulado de $T_1$ fue $48.69\,^\circ$C. La respuesta se muestra en
+\cref{fig:parte4_modelo_control}. Estos resultados son exclusivamente
+simulados.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figuras/parte4_modelo_control.pdf}
@@ -212,11 +216,12 @@ ubicaron los polos del observador en $[0.94,\ 0.97,\ 0.99]$, con
 $L=[0.00867,\ 0.01328,\ -0.00782]^{\mathsf T}$. En la simulación sin ruido,
 partiendo de un error inicial en la estimación, la norma del error de estado
 al final de 600 s fue $8.96\times10^{-4}\,^\circ$C. Los controladores basados
-en los estados estimados respetaron también $0$--$50\%$; sus errores finales
-de seguimiento fueron $-0.00140\,^\circ$C (realimentación) y
-$-0.00038\,^\circ$C (integral). \Cref{fig:parte5_observador_control} muestra
-la evolución simulada. No se ha probado el observador ni los controladores
-multivariables en el hardware.
+en los estados estimados respetaron también $0$--$50\%$; sus entradas
+simuladas variaron entre $13.12$--$26.38\%$ y $14.57$--$23.53\%$,
+respectivamente. Sus errores finales de seguimiento fueron
+$-0.00140\,^\circ$C (realimentación) y $-0.00038\,^\circ$C (integral).
+\Cref{fig:parte5_observador_control} muestra la evolución simulada. No se ha
+probado el observador ni los controladores multivariables en el hardware.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figuras/parte5_observador_control.pdf}
@@ -250,8 +255,9 @@ almacena en \texttt{telemetria\_agente.json}.
 
 \section{Resultados}
 \subsection{Primera prueba de la Parte 1}
-La corrida inicial autorizada usó $u=20\%$, $T_s=1\,\mathrm{s}$ y duró
-$300\,\mathrm{s}$ (301 muestras). Se obtuvo $T_{1,\max}=42.23\,^\circ
+La corrida inicial autorizada usó $u=20\%$, $T_s=1\,\mathrm{s}$ y una
+adquisición programada de $300\,\mathrm{s}$ (301 muestras). Se obtuvo
+$T_{1,\max}=42.23\,^\circ
 \mathrm{C}$ y $T_{1,\mathrm{final}}=42.13\,^\circ\mathrm{C}$, sin activar el
 corte térmico. El ajuste preliminar de primer orden estimó
 $K=1.06894\,^\circ\mathrm{C}/\%$ y $\tau=279.224\,\mathrm{s}$. Estos parámetros
@@ -259,9 +265,26 @@ son provisionales hasta contrastar la respuesta con otras entradas; la corrida
 no es suficiente para validar el comportamiento estacionario.
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figuras/respuesta_parte1.pdf}
-  \caption{Respuesta medida de $T_1$ y potencia $u$ en la primera corrida.}
+  \includegraphics[width=\columnwidth]{figuras/respuesta_parte1_u20pct.pdf}
+  \caption{Respuesta medida de $T_1$ y potencia $u$ en la corrida inicial al 20 \%.}
   \label{fig:respuesta_parte1}
+\end{figure}
+
+\subsection{Prueba adicional de validación}
+Con autorización explícita se realizó una segunda corrida con $u=15\%$,
+$T_s=1\,\mathrm{s}$ y adquisición programada para $450\,\mathrm{s}$ (451
+muestras).
+La referencia ambiente previa fue $T_a=28.69\,^\circ\mathrm{C}$; se midieron
+$T_{1,\max}=41.10\,^\circ\mathrm{C}$ y $T_{1,\mathrm{final}}=41.06\,^\circ
+\mathrm{C}$, sin activar el corte térmico. El ajuste de primer orden estimó
+$K=0.97457\,^\circ\mathrm{C}/\%$ y $\tau=240.161\,\mathrm{s}$. La respuesta
+todavía no se considera estacionaria ni este ajuste una identificación
+definitiva. Los datos se conservaron en un archivo separado por corrida.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figuras/respuesta_parte1_u15pct.pdf}
+  \caption{Respuesta medida de $T_1$ y potencia $u$ en la corrida adicional al 15 \%.}
+  \label{fig:respuesta_parte1_15}
 \end{figure}
 
 La validación experimental adicional del modelo de primer orden y la
