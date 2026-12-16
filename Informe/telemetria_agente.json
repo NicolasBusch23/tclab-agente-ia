@@ -27,6 +27,16 @@
       }
     }
   ],
+  "ensayo_historico_informado_por_usuario": {
+    "datos_brutos_disponibles": false,
+    "u_pct": 15,
+    "Ta_C": 24.542,
+    "Tss_C": 38.6022,
+    "deltaT_C": 14.0602,
+    "K_C_por_pct": 0.9373467,
+    "cinco_tau_s": 385,
+    "tau_s": 77
+  },
   "temperatura_ambiente_Ta_C": 28.35,
   "autorizaciones_de_herramientas_aprobadas": 0,
   "autorizaciones_experimentales": 2,

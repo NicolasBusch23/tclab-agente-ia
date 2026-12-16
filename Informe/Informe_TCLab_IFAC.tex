@@ -111,13 +111,35 @@ almacena en \texttt{telemetria\_agente.json}.
 \end{table}
 
 \section{Resultados}
+\subsection{Estimación histórica informada}
+En un ensayo previo reportado por el usuario, una entrada de $u=15\%$ llevó
+la temperatura desde $T_a=24.542\,^\circ\mathrm{C}$ hasta
+$T_{\mathrm{ss}}=38.6022\,^\circ\mathrm{C}$. Por tanto,
+\[
+  K_{\mathrm{hist}} =
+  \frac{T_{\mathrm{ss}}-T_a}{u}
+  = \frac{14.0602}{15}
+  = 0.93735\,^\circ\mathrm{C}/\%.
+\]
+Con $5\tau=385\,\mathrm{s}$ se obtiene $\tau_{\mathrm{hist}}=77\,\mathrm{s}$,
+y el modelo de referencia es
+\begin{equation}
+  G_{\mathrm{hist}}(s) =
+  \frac{0.93735}{77s+1}
+  \label{eq:modelo_historico}
+\end{equation}
+Esta estimación se conserva como antecedente: no se dispone aquí de sus datos
+brutos para volver a ajustarla.
+
 \subsection{Primera prueba de la Parte 1}
 La corrida inicial autorizada usó $u=20\%$, $T_s=1\,\mathrm{s}$ y duró
 $300\,\mathrm{s}$ (301 muestras). Se obtuvo $T_{1,\max}=42.23\,^\circ
 \mathrm{C}$ y $T_{1,\mathrm{final}}=42.13\,^\circ\mathrm{C}$, sin activar el
 corte térmico. El ajuste preliminar de primer orden estimó
 $K=1.06894\,^\circ\mathrm{C}/\%$ y $\tau=279.224\,\mathrm{s}$. Estos parámetros
-son provisionales hasta contrastar la respuesta con otras entradas.
+son provisionales hasta contrastar la respuesta con otras entradas. La
+diferencia frente al antecedente de \cref{eq:modelo_historico} no se interpreta
+como un cambio de planta: el ensayo reciente aún no alcanzó estabilización.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figuras/respuesta_parte1.pdf}
