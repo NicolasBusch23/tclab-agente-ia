@@ -2,9 +2,9 @@
   "inicio_matlab_datetime_now": "2026-12-16T02:37:10.004",
   "zona_horaria": "hora local de MATLAB",
   "matlab_version": "R2026b",
-  "estado": "ventilador encendido; enfriamiento en curso antes de otra corrida",
-  "ultima_verificacion_matlab_datetime": "2026-12-16T02:57:39.582",
-  "T1_ultima_lectura_C": 30.5,
+  "estado": "T1 dentro de ±0.5 °C de Ta; esperando apagar ventilador y nueva autorización para otra prueba",
+  "ultima_verificacion_matlab_datetime": "2026-12-16T02:59:27.971",
+  "T1_ultima_lectura_C": 28.15,
   "tiempo_transcurrido_desde_inicio_s": 1063.39,
   "pruebas_fisicas": [
     {
