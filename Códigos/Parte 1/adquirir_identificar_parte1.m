@@ -1,6 +1,8 @@
 % Lectura de ambiente sin potencia por defecto.
 % Confirmacion de usuario en chat requerida antes de definir
 % autorizacionChatParte1 = true y volver a ejecutar este script.
+% Ts = 1 s se usa para la adquisicion termica inicial; la discretizacion
+% posterior a 0.35 s requiere validar primero el tiempo de ejecucion del ciclo.
 
 if exist('autorizacionChatParte1', 'var') == 1 && ...
         islogical(autorizacionChatParte1) && isscalar(autorizacionChatParte1) && ...
@@ -29,10 +31,11 @@ h2(0);
 led(0);
 
 T1Actual = 100*mean(arrayfun(@(~) readVoltage(a, 'A0'), ones(10, 1)));
-fprintf('Lectura previa: T1 = %6.2f °C (referencia Ta)\n', T1Actual);
 
 if ~autorizada
     Ta_parte1 = T1Actual;
+    fprintf('t = %6.2f s, T1 = %6.2f °C, u = %3.0f %% (Ta)\n', ...
+        0, T1Actual, 0);
     fprintf('Sin autorizacion de chat: no se aplico potencia (u = 0 %%).\n');
     clear apagado;
     clear h1 h2 led a;

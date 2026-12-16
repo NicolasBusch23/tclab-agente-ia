@@ -42,9 +42,8 @@ calentadores se garantiza mediante \texttt{onCleanup}.
 \subsection{Balance de energía de un estado}
 El modelo de un estado representa conjuntamente el transistor y el sensor.
 Los esquemas propios de la planta y de los modelos se muestran en
-\cref{fig:hardware,fig:balance1,fig:balance3}. Los parámetros se ajustarán con
-datos medidos y se contrastarán con el modelo no lineal de balance de energía
-\citep{rivadeneira1,rivadeneira2}.
+\cref{fig:hardware,fig:balance1,fig:balance3}. Los parámetros se ajustarán con datos medidos y se contrastarán con el modelo
+no lineal de balance de energía \citep[Capítulos 1--2]{rivadeneira2026}.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figuras/esquema_hardware.pdf}
@@ -65,11 +64,13 @@ datos medidos y se contrastarán con el modelo no lineal de balance de energía
 \end{figure}
 
 \section{Identificación experimental}
-Se registrarán $t$, $T_1$ y la entrada aplicada $u$ en cada muestra. El período
-de muestreo $T_s$ se seleccionará considerando la dinámica térmica y el tiempo
-de comunicación serial; se verificará que el tiempo de ejecución por ciclo sea
-menor que $T_s$. La respuesta se ajustará inicialmente a un modelo de primer
-orden y se validará frente a otras entradas.
+Se registrarán $t$, $T_1$ y la entrada aplicada $u$ en cada muestra. Para la
+adquisición térmica inicial se usa $T_s=1\,\mathrm{s}$; el modelo continuo
+identificado puede discretizarse después con $T_s=0.35\,\mathrm{s}$ mediante
+ZOH. Antes de usar este período en la planta real se verificará que el tiempo
+de ejecución de cada ciclo, incluida la comunicación serial, sea menor que
+$0.35\,\mathrm{s}$. La respuesta se ajustará inicialmente a un modelo de
+primer orden y se validará frente a otras entradas.
 
 \section{Modelos lineales y control digital}
 La linealización se realizará alrededor de un punto de operación y la
