@@ -85,3 +85,6 @@ Nicolás intervino con nueve mensajes escritos hasta las 00:25 del 19 de diciemb
 | 00:51 | El tercer intento termina a los 86 s por pérdida de la conexión USB; apagado confirmado tras reconectar |
 | 00:59 | La persona corrige la conexión física y la prueba por su cuenta: la planta calienta. COM5 sigue ocupado por su sesión de MATLAB |
 | 01:03 | Puerto libre, T1 = 29.34 °C. Empieza el ensayo de escalones; T1 sube 5.9 °C en 64 s |
+| 01:07 | Repositorio público creado y subido a GitHub, sin las guías ni las notas de clase |
+| 01:16 | Ensayo de escalones completo: 781 muestras, T1 máx. 51.5 °C, apagado confirmado |
+| 01:17 | **F2 superada.** El modelo, ajustado solo con datos del 16 de diciembre, predice el ensayo nuevo con RMSE de 0.41 °C (nominal: 4.41 °C). No se reajusta. Error propio corregido: un NaN en la primera muestra habría pasado el criterio sin avisar |

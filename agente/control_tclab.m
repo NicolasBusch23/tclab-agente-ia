@@ -156,14 +156,17 @@ L = {fullfile(p1,'datos_parte1_u10_pct_20261216_062131.mat'),Inf,true
      fullfile(p5,'observador_parte5_parcial_20261216_124703.mat'),Inf,false};
 D = cellfun(@cargarMat,L(:,1),L(:,2));  aj = [L{:,3}]';
 e = dir(fullfile(c.datos,'excitacion_real_*.csv'));
-for i = 1:numel(e), D(end+1,1) = cargarCsv(fullfile(e(i).folder,e(i).name)); aj(end+1,1) = false; end %#ok<AGROW>
+for i = 1:numel(e)                             % los abortados no calentaron
+    f = fullfile(e(i).folder,e(i).name);  j = jsondecode(fileread(strrep(f,'.csv','.json')));
+    if strcmp(j.estado,'completo'), D(end+1,1) = cargarCsv(f); aj(end+1,1) = false; end %#ok<AGROW>
+end
 
 nom = nominal();  libres = {'Ku','KQHS','KQA','KAHS','mH'};
 [p,q] = ajustar(D(aj),nom,libres);
 T = tabla(D,aj,nom,p);  disp(T)
 origen = "datos previos";
 nuevo = startsWith(T.ensayo,"excitacion") & ~aj;
-if any(T.RMSE_ajustado(nuevo) >= 1)
+if any(~(T.RMSE_ajustado(nuevo) < 1))
     fprintf('El ensayo nuevo no cumple RMSE < 1 C: se reajusta con el.\n');
     aj = nuevo;  [p,q] = ajustar(D(aj),nom,libres);
     T = tabla(D,aj,nom,p);  disp(T);  origen = "ensayo nuevo";
@@ -217,7 +220,7 @@ end
 function d = malla(t, y, u, Ta, nombre, tmax)
 d.t = (0:min(tmax,floor(t(end))))';
 d.y = interp1(t,y,d.t,'linear','extrap');
-d.u = interp1(t,u,d.t,'previous','extrap');
+d.u = fillmissing(interp1(t,u,d.t,'previous','extrap'),'nearest');
 d.Ta = Ta;  d.nombre = nombre;
 end
 
