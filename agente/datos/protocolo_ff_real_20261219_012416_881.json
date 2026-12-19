@@ -1,0 +1,14 @@
+{
+  "nombre": "protocolo_ff",
+  "modo": "real",
+  "Ts": 1,
+  "inicio": "2026-12-19T01:24:16",
+  "fin": "2026-12-19T01:43:56",
+  "T1inicial": 28.103616813294224,
+  "muestras": 1178,
+  "T1max": 51.906158357771268,
+  "estado": "completo",
+  "detalle": "",
+  "apagadoConfirmado": true,
+  "csv": "C:\\Users\\USUARIO\\Desktop\\1. Universidad\\1. UNAL - Ingeniería de Control\\1. Semestres\\8. Octavo Semestre\\1. Control Análisis en Variables de Estado\\2. Laboratorios\\TCLab - Agente de IA\\agente\\datos\\protocolo_ff_real_20261219_012416_881.csv"
+}

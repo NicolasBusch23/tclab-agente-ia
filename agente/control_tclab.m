@@ -9,7 +9,7 @@ function varargout = control_tclab(etapa, varargin)
 %   control_tclab("ensayo", ctrl, modo, puerto, escenario)
 %        ctrl: "ff" (prealimentado) | "int" (accion integral)
 %        escenario: "protocolo" | "ventilador"
-%   control_tclab("resultados")                metricas y figuras de lo medido
+%   control_tclab("resultados")                metricas y figuras (PDF) de lo medido
 %   Detener un ensayo: crear un archivo PARAR en la raiz del proyecto.
 switch string(etapa)
     case "pruebas",     pruebas();
@@ -19,7 +19,7 @@ switch string(etapa)
     case "disenar",     [varargout{1:nargout}] = disenar();
     case "robustez",    robustez();
     case "ensayo",      [varargout{1:nargout}] = ensayo(varargin{:});
-    case "resultados",  resultados();
+    case "resultados",  resultados(); figurasInforme();
     otherwise, error('tclab:etapa','Etapa desconocida: %s',etapa);
 end
 end
@@ -392,11 +392,11 @@ guardar(fig,'control_real');
 end
 
 function guardar(fig, nombre)
-c = config();  exportgraphics(fig,fullfile(c.figuras,[nombre '.png']),'Resolution',150);
+c = config();  exportgraphics(fig,fullfile(c.figuras,[nombre '.pdf']),'ContentType','vector');
 close(fig)
 end
 
-%% ===== 7. Pruebas de seguridad, sin hardware =====
+%% ===== 8. Pruebas de seguridad, sin hardware =====
 function pruebas()
 c = config();  m = modelo(nominal(),c.Ts);  rng(1);
 casos = {"normal",      15,  "",             '',                 true

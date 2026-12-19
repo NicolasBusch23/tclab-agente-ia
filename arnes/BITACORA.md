@@ -88,3 +88,5 @@ Nicolás intervino con nueve mensajes escritos hasta las 00:25 del 19 de diciemb
 | 01:07 | Repositorio público creado y subido a GitHub, sin las guías ni las notas de clase |
 | 01:16 | Ensayo de escalones completo: 781 muestras, T1 máx. 51.5 °C, apagado confirmado |
 | 01:17 | **F2 superada.** El modelo, ajustado solo con datos del 16 de diciembre, predice el ensayo nuevo con RMSE de 0.41 °C (nominal: 4.41 °C). No se reajusta. Error propio corregido: un NaN en la primera muestra habría pasado el criterio sin avisar |
+| 01:23 | La persona enfrió la planta con el ventilador: T1 = 27.97 °C |
+| 01:24–01:43 | **F4 superada.** Primer control real (prealimentado), ensayo completo de 1178 s. Error medio: −0.18 °C a +5 °C, −0.29 °C a +2 °C y 0.63 °C tras la perturbación, que no corrige por no tener acción integral |
