@@ -94,5 +94,10 @@ Nicolás hizo notar el contraste entre los dos topes y los datos lo confirmaron:
 
 La potencia volvió a saturarse, así que la primera parte del criterio F7b **no se pudo evaluar**. La segunda **se cumplió**: T1 quedó a ±0.5 °C en menos de 180 s, con un máximo de 49.3 °C. La predicción subestimó el enfriamiento y exageró el sobrepaso.
 
+### Perturbación suave
+Nicolás propuso una última prueba: soplar suavemente a 10–20 cm del transistor, con el tope de 50 %. Se hizo entre las 05:35 y las 05:56, con dos soplos de unos 90 s.
+
+En el primero, T1 cayó 2.6 °C y volvió a menos de 1 °C de la referencia a los 62 s, aún soplando. En el segundo, más irregular, la caída no pasó de 1.2 °C y la potencia no llegó al tope, aunque T1 venía bajando de nuevo al terminar. Las dos veces quedó asentada en 53 s. El criterio F7c **se cumplió** en el primer soplo, pero la fuerza de un soplo no es constante y conviene repetirlo con una perturbación uniforme.
+
 ### Informe
-El informe quedó escrito con los resultados medidos y su contraste con la simulación. La sesión sumaba 2 h 56 min al terminar el primer ensayo con ventilador, y 5 h 35 min al terminar el último.
+El informe quedó escrito con los resultados medidos y su contraste con la simulación. La sesión sumaba 2 h 56 min al terminar el primer ensayo con ventilador, y 6 h 12 min al terminar el último.

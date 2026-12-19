@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Un agente de IA identificó, diseñó y probó en un TCLab real el control de la temperatura de un transistor, a partir de un modelo térmico de tres estados y un observador de Luenberger. Con cinco parámetros ajustados, el modelo predijo un ensayo nuevo con un error (RMSE) de 0.41$\gC$. Se compararon en la planta, bajo el mismo protocolo, un controlador por retroalimentación de estados con ganancia de prealimentación y un controlador por retroalimentación de estados con acción integral. Se eligió el segundo: ante una perturbación de $-5\,\%$ en la potencia dejó un error medio de $-0.05\gC$, frente a $0.63\gC$ del primero. Con un ventilador cercano la potencia llegó a su tope de 50\,\% y la referencia no se pudo sostener, pero al retirarlo $T_1$ volvió a quedar a menos de $0.5\gC$ en 70 a 74 s. Con el límite ampliado a 70\,\%, el controlador logró revertir parte de la caída con el ventilador encendido, pero el sobrepaso al retirarlo aumentó.
+Un agente de IA identificó, diseñó y probó en un TCLab real el control de la temperatura de un transistor, a partir de un modelo térmico de tres estados y un observador de Luenberger. Con cinco parámetros ajustados, el modelo predijo un ensayo nuevo con un error (RMSE) de 0.41$\gC$. Se compararon en la planta, bajo el mismo protocolo, un controlador por retroalimentación de estados con ganancia de prealimentación y un controlador por retroalimentación de estados con acción integral. Se eligió el segundo: ante una perturbación de $-5\,\%$ en la potencia dejó un error medio de $-0.05\gC$, frente a $0.63\gC$ del primero. Con un ventilador cercano la potencia llegó a su tope de 50\,\% y la referencia no se pudo sostener, pero al retirarlo $T_1$ volvió a quedar a menos de $0.5\gC$ en 70 a 74 s. Ante un soplo suave, en cambio, el controlador sí devolvió $T_1$ a menos de 1$\gC$ de la referencia durante la perturbación. Con el ventilador y el límite ampliado a 70\,\%, el controlador logró revertir parte de la caída con el ventilador encendido, pero el sobrepaso al retirarlo aumentó.
 \end{abstract}
 
 \section{Objetivo y alcance}
@@ -219,6 +219,29 @@ La tabla~\ref{tab:vent} resume la respuesta. Las dos ráfagas sacaron más calor
 La prueba mostró además un límite del observador. El modelo no incluye el ventilador, así que durante las ráfagas las estimaciones dejan de ser físicas: $T_H$ llegó a valores bajo cero (figura~\ref{fig:vente}). También puede ocurrir que el transistor esté más caliente de lo que indica el sensor enfriado.
 
 \FloatBarrier
+\subsection{Perturbación suave}\label{sec:suave}
+Para evaluar el controlador sin que la potencia sea la limitante, se repitió el ensayo con una perturbación menor: dos soplos suaves de unos 90 s, a una distancia de 10 a 20 cm del transistor y con el límite de 50\,\% de la guía. La figura~\ref{fig:soplo} muestra la respuesta y la tabla~\ref{tab:soplo}, las métricas.
+
+\fig{soplo}{.95}{Perturbación suave, con la potencia limitada a 50\,\% (medido).}{fig:soplo}
+
+\begin{table}[H]\centering
+\caption{Respuesta medida a los dos soplos.}\label{tab:soplo}
+\begin{tabular}{lcc}\toprule
+ & Soplo 1 & Soplo 2\\\midrule
+Caída máxima de $T_1$ ($^\circ$C) & 2.6 & 1.2\\
+Potencia máxima (\%) & 50.0 & 40.3\\
+Tiempo con $u$ en el límite & 26\,\% & 0\,\%\\
+Potencia media, últimos 30 s de soplo (\%) & 34.1 & 33.0\\
+Error medio, últimos 30 s de soplo ($^\circ$C) & 0.58 & 0.77\\
+Sobrepaso al terminar ($^\circ$C) & 1.80 & 0.92\\
+Asentado a $\pm0.5\gC$ (s) & 53 & 53\\\bottomrule
+\end{tabular}\end{table}
+
+\textbf{El controlador contrarresta la perturbación suave.} En el primer soplo la potencia tocó el límite solo por unos segundos, y $T_1$ volvió a menos de 1$\gC$ de la referencia a los 62 s, mientras todavía se soplaba. El criterio fijado antes del ensayo se cumplió. El segundo fue más irregular: $T_1$ volvió a la referencia a mitad del soplo y bajó de nuevo al final, hasta 1.2$\gC$, sin que la potencia llegara al límite. En ambos casos quedó asentada en 53 s, dentro de los 180 s previstos.
+
+La fuerza de un soplo no es constante, así que parte de la recuperación puede deberse a que disminuyera. Aun así, para mantener $T_1$ cerca de la referencia el controlador sostuvo unos 14 puntos de potencia por encima del equilibrio, señal de que seguía compensando el enfriamiento.
+
+\FloatBarrier
 \subsection{Límite de potencia de 70\,\%}\label{sec:setenta}
 El límite de 50\,\% es el que propone la guía \citep[puntos 9 y 14]{guia_tclab}. Para ver qué pasa con más potencia disponible, se decidió superarlo solo en esta prueba y llevarlo a 70\,\%, sin cambiar el corte a 70$\gC$. Se repiten los mismos dos escenarios de la figura~\ref{fig:fotos}: la ráfaga 1 a 25 cm, en vertical y a velocidad baja, y la ráfaga 2 a 45 cm, inclinada unos $30^\circ$ y a velocidad alta. Con las ganancias medidas en las ráfagas anteriores, sostener la referencia pediría cerca de 82\,\% en el montaje de 25 cm y de 70\,\% en el de 45 cm.
 
@@ -265,7 +288,7 @@ El diseño de los controladores y el código son del agente. La revisión humana
 \begin{itemize}\setlength\itemsep{2pt}
 \item \textbf{Encargo.} Se planteó que el agente controlara el TCLab por sí mismo con el modelo de tres estados, con libertad total dentro de las guías. Se pidió empezar por el arnés, dejar clara la autoría y lograr un trabajo que cualquiera pudiera repetir desde GitHub. De una etapa previa con GitHub Copilot, centrada en el modelo de un estado, solo se conservaron las mediciones.
 \item \textbf{Método.} Se indicó que el modelo es linealizado y que había que llevar la planta al equilibrio antes de probar referencias y perturbaciones. Se exigió validar en la planta y no solo en simulación, usar pocos archivos de código y tener la robustez como meta principal, con un análisis teórico previo apoyado en las notas de Rivadeneira.
-\item \textbf{Operación.} La conexión de la planta, su enfriamiento entre ensayos y las ráfagas de ventilador se hicieron a mano. También se decidieron así el montaje y la intensidad de las ráfagas.
+\item \textbf{Operación.} La conexión de la planta, su enfriamiento entre ensayos, las ráfagas de ventilador y los soplos se hicieron a mano. También se decidieron así el montaje y la intensidad de las perturbaciones.
 \item \textbf{Informe.} Se pidió una sola columna, desarrollo secuencial, fuentes explícitas, métricas de autonomía y figuras de calidad que contrasten simulación y medición. Se revisó la redacción de la bitácora y del plan, y se decidió qué ensayos preliminares no se relatan.
 \end{itemize}
 
@@ -274,13 +297,13 @@ El diseño de los controladores y el código son del agente. La revisión humana
 \caption{Métricas del proceso.}\label{tab:met}
 \begin{tabular}{ll}\toprule
 Inicio de la sesión & 18 de diciembre de 2026, 23:44\\
-Fin del último ensayo & 19 de diciembre de 2026, 05:19\\
-Tiempo total hasta ese momento & 5 h 35 min\\
-Ensayos de planta que sustentan el informe & 5, con 94 min de operación\\
-Mensajes de la revisión humana & 49\\
+Fin del último ensayo & 19 de diciembre de 2026, 05:56\\
+Tiempo total hasta ese momento & 6 h 12 min\\
+Ensayos de planta que sustentan el informe & 6, con 115 min de operación\\
+Mensajes de la revisión humana & 56\\
 Decisiones autónomas registradas & 14\\\bottomrule
 \end{tabular}\end{table}
-La tabla~\ref{tab:met} resume el proceso. El tiempo total incluye enfriamientos y esperas. De los 49 mensajes, la mayoría coordinaba la operación; las instrucciones de fondo se concentraron en tres o cuatro.
+La tabla~\ref{tab:met} resume el proceso. El tiempo total incluye enfriamientos y esperas. De los 56 mensajes, la mayoría coordinaba la operación; las instrucciones de fondo se concentraron en tres o cuatro.
 
 \subsection{Decisiones que no están en las guías}\label{sec:decisiones}
 \begin{enumerate}\setlength\itemsep{1pt}
@@ -305,8 +328,9 @@ La tabla~\ref{tab:met} resume el proceso. El tiempo total incluye enfriamientos 
 \item El modelo de tres estados, con cinco parámetros ajustados, representa bien la planta: predijo un ensayo nuevo con un RMSE de 0.41$\gC$, contra 4.41$\gC$ con los valores de la guía.
 \item El controlador por retroalimentación de estados con acción integral y observador de Luenberger es el mejor de los dos. Corrige la perturbación de $-5\,\%$ en la potencia y su respuesta real difiere de la simulada en 0.13$\gC$.
 \item El análisis de robustez fue decisivo: descartó un diseño del controlador por retroalimentación de estados con acción integral que se veía bien en la simulación nominal, pero era inestable en 161 de 500 plantas.
+\item Ante una perturbación suave, el controlador la contrarresta sin superar el 50\,\% de potencia: $T_1$ volvió a menos de 1$\gC$ de la referencia mientras se soplaba.
 \item Frente al ventilador, el límite fue la potencia disponible, no la estabilidad. Con el límite de 50\,\%, $T_1$ siguió cayendo durante las ráfagas; con 70\,\%, el controlador revirtió la caída y la redujo entre 28 y 37\,\%, aunque no alcanzó a sostener la referencia y el sobrepaso aumentó a más de 2.6$\gC$.
-\item Queda pendiente probar una ráfaga más suave, que la potencia sí pueda compensar; repetir cada ensayo para medir su variabilidad; e incluir la perturbación en el observador para que sus estimaciones sigan siendo válidas.
+\item Queda pendiente repetir cada ensayo para medir su variabilidad, usar una perturbación suave de intensidad constante e incluir la perturbación en el observador para que sus estimaciones sigan siendo válidas.
 \item El agente hizo el análisis, el diseño, el código y la evaluación. La revisión humana fue indispensable para fijar el método, operar el equipo y perturbar la planta.
 \end{itemize}
 
@@ -343,7 +367,7 @@ control_tclab("robustez")
 control_tclab("ensayo", "ff",  "real", "COM5", "protocolo")
 control_tclab("ensayo", "int", "real", "COM5", "protocolo")
 \end{verbatim}
-\item Repetir las ráfagas con el límite de 50\,\% o, con \texttt{"ventilador70"}, el de 70\,\%:
+\item Repetir las ráfagas con el límite de 50\,\% o, con \texttt{"ventilador70"}, el de 70\,\%; con \texttt{"soplo"} se repite la perturbación suave:
 \begin{verbatim}
 control_tclab("ensayo", "int", "real", "COM5", "ventilador")
 \end{verbatim}

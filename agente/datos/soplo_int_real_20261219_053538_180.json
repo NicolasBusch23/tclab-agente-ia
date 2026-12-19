@@ -1,0 +1,15 @@
+{
+  "nombre": "soplo_int",
+  "modo": "real",
+  "Ts": 1,
+  "inicio": "2026-12-19T05:35:38",
+  "fin": "2026-12-19T05:56:36",
+  "T1inicial": 28.25024437927663,
+  "uLimite": 50,
+  "muestras": 1257,
+  "T1max": 48.435972629521018,
+  "estado": "completo",
+  "detalle": "",
+  "apagadoConfirmado": true,
+  "csv": "C:\\Users\\USUARIO\\Desktop\\1. Universidad\\1. UNAL - Ingeniería de Control\\1. Semestres\\8. Octavo Semestre\\1. Control Análisis en Variables de Estado\\2. Laboratorios\\TCLab - Agente de IA\\agente\\datos\\soplo_int_real_20261219_053538_180.csv"
+}

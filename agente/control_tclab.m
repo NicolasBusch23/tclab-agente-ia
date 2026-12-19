@@ -8,7 +8,7 @@ function varargout = control_tclab(etapa, varargin)
 %   control_tclab("robustez")                  ambos controladores, simulados
 %   control_tclab("ensayo", ctrl, modo, puerto, escenario)
 %        ctrl: "ff" (prealimentado) | "int" (accion integral)
-%        escenario: "protocolo" | "ventilador" | "ventilador70" (u hasta 70 %)
+%        escenario: "protocolo" | "ventilador" | "ventilador70" (u hasta 70 %) | "soplo"
 %   control_tclab("resultados")                metricas y figuras (PDF) de lo medido
 %   Detener un ensayo: crear un archivo PARAR en la raiz del proyecto.
 switch string(etapa)
@@ -294,7 +294,7 @@ end
 
 function [ref,du,fin] = guion(escenario, tc)
 du = 0;
-if startsWith(escenario,"ventilador")
+if startsWith(escenario,"ventilador") || escenario == "soplo"
     ref = 0;  fin = tc >= 900;
 else
     ref = 5*(tc >= 30) - 3*(tc >= 300);          % +5 C y luego +2 C
@@ -494,7 +494,8 @@ function rafagas()
 % Para un ensayo nuevo, agregar una fila con su archivo y sus tiempos.
 c = config();
 E = {"ventilador",   50, "ventilador_int_real_20261219_021917_154",   [124 293;476 668]
-     "ventilador70", 70, "ventilador70_int_real_20261219_045822_127", [140 291;470 639]};
+     "ventilador70", 70, "ventilador70_int_real_20261219_045822_127", [140 291;470 639]
+     "soplo",        50, "soplo_int_real_20261219_053538_180",            [113 203;448 538]};
 fc = lienzo(12);  tc = tiledlayout(fc,2,2,'TileSpacing','compact');  ac = gobjects(2,2);
 for k = 1:4, ac(k) = nexttile(tc); hold(ac(k),'on'); grid(ac(k),'on'); end   % ac(k,1): T1; ac(k,2): u
 col = {[.85 .2 .1],[0 .35 .75]};
@@ -509,17 +510,23 @@ for n = 1:size(E,1)
     ax(2) = nexttile(tl);  stairs(t,R.u_pct,'k');  hold on;  yline(lim,':');
     ylim([0 1.1*lim]);  ylabel('u (%)');  xlabel('t desde el inicio del control (s)');
     for a = ax, for k = 1:2, xregion(a,raf(k,1),raf(k,2),'FaceColor',[.3 .7 .9]); end, grid(a,'on'); end
-    legend(ax(1),'medido','referencia','ventilador encendido','Location','southeast');
+    quien = ["ventilador encendido" "soplo"];
+    legend(ax(1),'medido','referencia',quien(1+(n == 3)),'Location','southeast');
     linkaxes(ax,'x');  xlim(ax(1),[0 1050]);  guardar(fig,char(E{n,1}));
     b = t < 120;  fprintf('%s, sin ventilador: error medio %.3f C, std %.3f C, Teq %.2f C\n',E{n,1},mean(e(b)),std(e(b)),R.ref_C(1));
     for k = 1:2
         on = t >= raf(k,1) & t < raf(k,2);  off = t >= raf(k,2) & t < fin(k);  tf = t(off);  ef = es(off);
         ult = t >= raf(k,2)-60 & t < raf(k,2);
         v = t >= raf(k,1)-20 & t < raf(k,1)+330;  nom = sprintf('límite de %d %%',lim);
+        if n < 3                               % contraste entre limites
         plot(ac(k,1),t(v)-raf(k,1),es(v),'Color',col{n},'LineWidth',1.2,'DisplayName',nom);
         xline(ac(k,1),diff(raf(k,:)),'--','Color',col{n},'HandleVisibility','off');
         stairs(ac(k,2),t(v)-raf(k,1),R.u_pct(v),'Color',col{n},'DisplayName',nom);
+        end
         ton = t(on);  eon = es(on);  [emin,im] = min(eon);  pen = polyfit(ton(ton > raf(k,1)+60),eon(ton > raf(k,1)+60),1);
+        d1 = find(eon > -1 & ton > ton(im),1);  rec = NaN;  if ~isempty(d1), rec = ton(d1)-raf(k,1); end
+        fprintf('  vuelve a -1 C soplando a los %.0f s; u media 30 s finales %.1f, u max %.1f; error medio 30 s finales %.2f; 10 s finales %.2f\n', ...
+            rec,mean(R.u_pct(t >= raf(k,2)-30 & t < raf(k,2))),max(R.u_pct(on)),mean(e(t >= raf(k,2)-30 & t < raf(k,2))),mean(eon(end-9:end)));
         fprintf('  minimo a los %.0f s; de ahi al final %+.2f C; pendiente desde 60 s %+.2f C/min\n',ton(im)-raf(k,1),mean(eon(end-9:end))-emin,60*pen(1));
         s = find(abs(ef) > 0.5,1,'last');  r = find(ef > -0.5,1);
         fprintf('Rafaga %d: %d s, error min %.2f C, ultimos 60 s %.2f C con u=%.1f, en el tope %.0f %%; regreso %.0f s, sobrepaso %.2f C, asentado %.0f s\n', ...

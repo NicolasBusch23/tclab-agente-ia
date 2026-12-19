@@ -47,7 +47,7 @@ control_tclab("ensayo", "int", "real", "COM5", "protocolo")
 control_tclab("resultados")
 ```
 
-Cada ensayo debe empezar con la planta a temperatura ambiente. Otra planta tendrá otros parámetros, así que primero hay que identificarla: saque de `agente/datos/` los archivos `excitacion_real_*` del repositorio, ejecute `excitar` y después `identificar`, `disenar` y `robustez`. Las ráfagas con ventilador se repiten con el escenario `"ventilador"` (límite de 50 %) o `"ventilador70"` (70 %).
+Cada ensayo debe empezar con la planta a temperatura ambiente. Otra planta tendrá otros parámetros, así que primero hay que identificarla: saque de `agente/datos/` los archivos `excitacion_real_*` del repositorio, ejecute `excitar` y después `identificar`, `disenar` y `robustez`. Las ráfagas con ventilador se repiten con el escenario `"ventilador"` (límite de 50 %) o `"ventilador70"` (70 %), y la perturbación suave, con `"soplo"`.
 
 ## Seguridad
 

@@ -38,6 +38,10 @@ Con el controlador elegido, la persona perturba la planta con un ventilador manu
 - *Se cumple si:* T1 vuelve a ±1 °C de la referencia con el ventilador encendido, siempre que la potencia no llegue al 70 %; y, al retirarlo, queda a ±0.5 °C en menos de 180 s sin llegar al corte.
 - *Predicción:* con las ganancias medidas en las ráfagas anteriores, sostener la referencia pediría cerca del 82 % a 25 cm en velocidad baja y del 70 % a 45 cm en velocidad alta. La primera debería saturar y caer menos que antes; la segunda queda en el límite. La simulación espera un sobrepaso mayor al retirar el ventilador, de hasta 7 °C.
 
+**F7c. Perturbación suave.** Soplo suave cerca del transistor, con el límite de 50 % de la guía (escenario `soplo`). Escrito antes del ensayo:
+
+- *Se cumple si:* mientras se sopla, T1 vuelve a ±1 °C de la referencia sin que la potencia se quede en el 50 %; y, al terminar, queda a ±0.5 °C en menos de 180 s.
+
 ### F8. Informe y publicación
 **Termina cuando:** el informe está completo y otra persona puede repetir el trabajo siguiendo el `README.md`.
 
