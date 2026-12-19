@@ -83,5 +83,10 @@ El criterio de la fase F7 **no se pudo evaluar**, porque solo aplicaba si la pot
 
 También apareció un límite del observador: como el modelo no incluye el ventilador, las estimaciones de las temperaturas no medidas dejan de ser válidas durante las ráfagas.
 
+### Prueba con tope de 70 %
+Nicolás propuso subir el tope de potencia al 70 % solo para una prueba con ráfagas fuertes. El agente agregó el escenario `ventilador70`, que rechaza cualquier límite mayor, y dejó el corte en 70 °C.
+
+El primer ensayo (02:51 a 03:12) terminó completo, pero en los datos no aparece ninguna ráfaga: T1 se mantuvo en la referencia y la potencia cerca del 20 % durante los 15 minutos. **No sirve para evaluar el criterio F7b**; solo muestra regulación sin perturbación. La prueba queda por repetir.
+
 ### Informe
 El informe quedó escrito con los resultados medidos y su contraste con la simulación. La sesión sumaba 2 h 56 min al terminar el último ensayo.
