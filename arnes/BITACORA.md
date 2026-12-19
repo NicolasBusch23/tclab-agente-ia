@@ -2,15 +2,55 @@
 
 Horas locales (UTC−5). Inicio de la sesión: **2026-12-18 23:44**.
 
-## Cómo guió la persona (resumen)
+## Cómo guió la persona
 
-| # | Guía |
-|---|---|
-| 1–4 | Preguntas iniciales; autorizó instalar Poppler y convertir las guías a Markdown |
-| 5 | Objetivo: que el agente controle el TCLab con el modelo de 3 estados. Libertad total, arnés propio, informe y proceso replicable en GitHub |
-| 6 | Condensar el código en pocos archivos; trabajar en el equilibrio; validar en la planta; solo transistor 1; ofreció el ventilador |
-| 7 | Meta: controlador robusto. Informe nuevo de una columna con métricas; permitió borrar lo de Copilot; usar a Rivadeneira; crear el repositorio |
-| 8 | Conectó la fuente de 12 V, que faltaba |
+Nicolás intervino con nueve mensajes escritos hasta las 00:25 del 19 de diciembre. Se parafrasean aquí, en orden y sin omitir instrucciones.
+
+### 1 a 4. Punto de partida
+
+- Preguntó cuánto valía la matriz `A` en la sesión de MATLAB conectada. Resultó ser de otro sistema, un circuito eléctrico.
+- Preguntó cuál creía el agente que era su objetivo.
+- Preguntó si el agente podía leer las guías en PDF o si era mejor pasarlas a Markdown.
+- Autorizó instalar Poppler y convertir las dos guías.
+
+### 5. Encargo principal
+
+- **Objetivo:** que el agente, por sí mismo, logre controlar el TCLab con el modelo de **3 variables de estado**. La persona guía; no resuelve.
+- **Primer paso:** construir juntos el arnés del agente, antes de controlar.
+- **Antecedente:** el trabajo previo con Copilot no le convenció, entre otras cosas porque se centró en el modelo de 1 estado. Puede servir de guía, pero el trabajo principal debe ser del agente.
+- **Libertad:** total, ceñida estrictamente al contenido de las guías. La persona solo conecta el Arduino.
+- **Autoría:** debe quedar claro qué hizo el agente.
+- **Informe:** todos los pasos, la hora de inicio, la duración, las instrucciones recibidas y el arnés construido.
+- **Replicabilidad:** alguien externo debe poder repetirlo. Todo se publica en GitHub, a nombre de la persona.
+
+### 6. Correcciones al método
+
+- **Menos archivos:** condensar el control y el análisis en un solo `.m`, más uno de conexión.
+- **Validación completa** de un controlador implementado, con ensayos en la planta real y no solo en simulación.
+- **Trabajar en el equilibrio:** el modelo es linealizado, así que primero se lleva la planta a su punto de equilibrio y allí se prueban perturbaciones y cambios de referencia.
+- **Ventilador:** ofreció enfriar los transistores entre ensayos, para agilizarlos y hacerlos replicables.
+- **Prueba final:** el agente trabaja solo hasta el final y entonces llama a la persona, que perturba la planta con un ventilador manual.
+- **Contenido del informe:** desarrollo secuencial desde el modelo de 3 estados, con la referencia explícita de donde se tomó; análisis teórico, controlabilidad y observabilidad; propuesta de 2 controladores y evaluación del mejor; y toda decisión que no esté en las guías.
+- **Hardware:** usar solo el transistor 1, porque el otro sensor está dañado.
+
+### 7. Alcance, informe y publicación
+
+- **Meta principal:** un controlador **robusto**. El experimento busca ver qué tan hábil es el agente para diseñarlo.
+- **Archivos:** matizó lo anterior. Se permiten funciones auxiliares externas, pero no un archivo por cada punto de la guía.
+- **Limpieza:** permiso para borrar lo que no sirva de la etapa con Copilot, incluido su informe, y empezar uno nuevo en **una sola columna**.
+- **Documentación continua** de los hallazgos, con referencias apropiadas. Sugirió las notas de Rivadeneira para el análisis teórico previo.
+- **Métricas:** tiempos, decisiones autónomas, número de mensajes de guía y un resumen de cómo guió.
+- **Repositorio:** crearlo en su GitHub, con commits apropiados.
+
+### 8. Fuente de alimentación
+
+- Avisó que la planta no tenía conectada la fuente DC y que ya lo estaba. Recordó que podía pedírsele el ventilador para volver a la condición inicial.
+
+### 9. Durante el primer ensayo real
+
+- Confirmó que cerró el Arduino IDE, que bloqueaba el puerto.
+- Pidió que esta sección fuera más extensa, precisa y mejor redactada, y que también estuviera en el informe.
+- Autorizó que el repositorio sea **público**.
 
 ## Decisiones del agente que no están en las guías
 
@@ -37,3 +77,8 @@ Horas locales (UTC−5). Inicio de la sesión: **2026-12-18 23:44**.
 | 00:17 | Primer intento de conexión: COM5 ocupado. No se aplicó potencia |
 | 00:19 | El análisis de robustez descarta el primer integral |
 | 00:20 | Integral definitivo: Ms = 1.55, margen de fase de 48°, 500 de 500 plantas estables (simulado) |
+| 00:23 | Puerto libre. Primera lectura real: T1 = 29.33 °C, ciclo de 0.37 s, apagado confirmado |
+| 00:23 | Empieza el primer ensayo real del agente: escalones de u |
+| 00:25 | Ensayo abortado por la protección: 100 s a 30 % y T1 subió solo 0.4 °C (lo esperado eran varios grados) |
+| 00:46 | Repetición: misma falta de respuesta. Se corta a los 91 s por un salto de la lectura a 50.3 °C, mientras la persona reconectaba la planta |
+| 00:48 | Tercer intento tras reconectar: T1 sigue sin responder. Las órdenes al pin D3 son idénticas a las del código que sí calentó el 16 de diciembre, así que se sospecha de la alimentación de 12 V o del contacto entre sensor y transistor |

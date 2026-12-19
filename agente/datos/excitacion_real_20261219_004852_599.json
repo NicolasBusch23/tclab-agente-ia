@@ -1,0 +1,14 @@
+{
+  "nombre": "excitacion",
+  "modo": "real",
+  "Ts": 1,
+  "inicio": "2026-12-19T00:48:52",
+  "fin": "2026-12-19T00:50:47",
+  "T1inicial": 29.814271749755626,
+  "muestras": 87,
+  "T1max": 30.742913000977524,
+  "estado": "abortado",
+  "detalle": "MATLAB:arduinoio:general:connectionIsLost: The host and client connection is lost. Make sure the board is plugged in and recreate arduino and related objects.",
+  "apagadoConfirmado": true,
+  "csv": "C:\\Users\\USUARIO\\Desktop\\1. Universidad\\1. UNAL - Ingeniería de Control\\1. Semestres\\8. Octavo Semestre\\1. Control Análisis en Variables de Estado\\2. Laboratorios\\TCLab - Agente de IA\\agente\\datos\\excitacion_real_20261219_004852_599.csv"
+}

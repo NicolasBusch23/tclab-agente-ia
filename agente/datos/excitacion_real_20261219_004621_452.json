@@ -1,0 +1,14 @@
+{
+  "nombre": "excitacion",
+  "modo": "real",
+  "Ts": 1,
+  "inicio": "2026-12-19T00:46:21",
+  "fin": "2026-12-19T00:47:55",
+  "T1inicial": 28.836754643206248,
+  "muestras": 92,
+  "T1max": 29.472140762463351,
+  "estado": "abortado",
+  "detalle": "tclab:sensor: Lectura no plausible: 50.34 C.",
+  "apagadoConfirmado": true,
+  "csv": "C:\\Users\\USUARIO\\Desktop\\1. Universidad\\1. UNAL - Ingeniería de Control\\1. Semestres\\8. Octavo Semestre\\1. Control Análisis en Variables de Estado\\2. Laboratorios\\TCLab - Agente de IA\\agente\\datos\\excitacion_real_20261219_004621_452.csv"
+}

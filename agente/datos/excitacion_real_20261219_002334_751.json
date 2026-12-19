@@ -1,0 +1,14 @@
+{
+  "nombre": "excitacion",
+  "modo": "real",
+  "Ts": 1,
+  "inicio": "2026-12-19T00:23:34",
+  "fin": "2026-12-19T00:25:17",
+  "T1inicial": 29.325513196480944,
+  "muestras": 101,
+  "T1max": 29.76539589442816,
+  "estado": "abortado",
+  "detalle": "tclab:sinRespuesta: Se calienta pero T1 no sube.",
+  "apagadoConfirmado": true,
+  "csv": "C:\\Users\\USUARIO\\Desktop\\1. Universidad\\1. UNAL - Ingeniería de Control\\1. Semestres\\8. Octavo Semestre\\1. Control Análisis en Variables de Estado\\2. Laboratorios\\TCLab - Agente de IA\\agente\\datos\\excitacion_real_20261219_002334_751.csv"
+}
