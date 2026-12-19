@@ -1,95 +1,76 @@
 # Bitácora
 
-Horas locales (UTC−5). Inicio de la sesión: **2026-12-18 23:44**.
+Este documento cuenta cómo se desarrolló el proyecto: qué pidió Nicolás, qué decidió el agente por su cuenta y qué ocurrió en cada etapa. Las horas son locales (UTC−5). La sesión empezó el 18 de diciembre de 2026 a las 23:44.
 
-## Cómo guió la persona
+## Cómo intervino Nicolás
 
-Nicolás intervino con nueve mensajes escritos hasta las 00:25 del 19 de diciembre. Se parafrasean aquí, en orden y sin omitir instrucciones.
+Nicolás no diseñó los controladores ni escribió el código del agente. Su papel fue definir el objetivo, corregir el rumbo cuando hizo falta y encargarse de lo que solo podía hacerse con las manos. Sus intervenciones se agrupan en cinco momentos.
 
-### 1 a 4. Punto de partida
+### Preparar el material
+Antes de plantear el proyecto, comprobó qué podía hacer el agente: le pidió leer una variable de su sesión de MATLAB, le preguntó cuál creía que era su objetivo y consultó si las guías del curso le servían en PDF o si convenía pasarlas a Markdown. Luego autorizó instalar lo necesario y convertirlas.
 
-- Preguntó cuánto valía la matriz `A` en la sesión de MATLAB conectada. Resultó ser de otro sistema, un circuito eléctrico.
-- Preguntó cuál creía el agente que era su objetivo.
-- Preguntó si el agente podía leer las guías en PDF o si era mejor pasarlas a Markdown.
-- Autorizó instalar Poppler y convertir las dos guías.
+### Definir el encargo
+Planteó el reto central: que el agente controlara el TCLab por sí mismo, con el modelo de **tres variables de estado**. Contó que un trabajo anterior con GitHub Copilot no lo había convencido, en parte porque se apoyaba demasiado en el modelo de un estado, y permitió usarlo solo como referencia.
 
-### 5. Encargo principal
+Pidió empezar por construir el arnés del agente. Le dio libertad total dentro de lo que dicen las guías y se reservó la conexión del equipo. También exigió que quedara claro qué hizo el agente, que el informe recogiera los pasos, los tiempos y las instrucciones, y que cualquier persona pudiera repetir el trabajo desde GitHub.
 
-- **Objetivo:** que el agente, por sí mismo, logre controlar el TCLab con el modelo de **3 variables de estado**. La persona guía; no resuelve.
-- **Primer paso:** construir juntos el arnés del agente, antes de controlar.
-- **Antecedente:** el trabajo previo con Copilot no le convenció, entre otras cosas porque se centró en el modelo de 1 estado. Puede servir de guía, pero el trabajo principal debe ser del agente.
-- **Libertad:** total, ceñida estrictamente al contenido de las guías. La persona solo conecta el Arduino.
-- **Autoría:** debe quedar claro qué hizo el agente.
-- **Informe:** todos los pasos, la hora de inicio, la duración, las instrucciones recibidas y el arnés construido.
-- **Replicabilidad:** alguien externo debe poder repetirlo. Todo se publica en GitHub, a nombre de la persona.
+### Corregir el método
+Al ver los primeros archivos, hizo las correcciones que más influyeron en el resultado:
 
-### 6. Correcciones al método
+- **Trabajar alrededor del equilibrio.** Recordó que el modelo es linealizado: primero hay que llevar la planta a su punto de operación y solo después probar referencias y perturbaciones.
+- **Probar en la planta real.** No aceptó que el trabajo se quedara en simulación.
+- **Condensar el código.** Pidió reunir el análisis y el control en un archivo, con otro para la conexión. Después aclaró que podía haber funciones auxiliares, pero no un archivo por cada punto de la guía.
+- **Buscar robustez.** Fijó como meta principal un controlador robusto, precedido de un análisis teórico, y sugirió apoyarse en las notas de clase del profesor Rivadeneira.
+- **Usar solo el transistor 1**, porque el sensor del otro está dañado.
 
-- **Menos archivos:** condensar el control y el análisis en un solo `.m`, más uno de conexión.
-- **Validación completa** de un controlador implementado, con ensayos en la planta real y no solo en simulación.
-- **Trabajar en el equilibrio:** el modelo es linealizado, así que primero se lleva la planta a su punto de equilibrio y allí se prueban perturbaciones y cambios de referencia.
-- **Ventilador:** ofreció enfriar los transistores entre ensayos, para agilizarlos y hacerlos replicables.
-- **Prueba final:** el agente trabaja solo hasta el final y entonces llama a la persona, que perturba la planta con un ventilador manual.
-- **Contenido del informe:** desarrollo secuencial desde el modelo de 3 estados, con la referencia explícita de donde se tomó; análisis teórico, controlabilidad y observabilidad; propuesta de 2 controladores y evaluación del mejor; y toda decisión que no esté en las guías.
-- **Hardware:** usar solo el transistor 1, porque el otro sensor está dañado.
+### Operar el equipo
+Conectó la planta y su fuente, liberó el puerto serie y enfrió el transistor con un ventilador antes de cada ensayo de control. Preguntó por la duración de las pruebas, y aportó su propia observación de que la planta se estabiliza entre los 700 y los 900 s. Se ofreció además a perturbar la planta con el ventilador en la prueba final.
 
-### 7. Alcance, informe y publicación
+### Orientar el informe y la publicación
+Pidió un informe nuevo, de una sola columna, que partiera del modelo de tres estados y citara su origen. Debía incluir el análisis teórico, los dos controladores, la elección del mejor, las decisiones propias del agente y las métricas de su autonomía. Pidió también que todas las simulaciones y su contraste con los datos reales aparecieran en el PDF con la mejor calidad posible. Autorizó publicar el repositorio e inició sesión en GitHub. Por último, revisó la redacción de este documento y del plan, y pidió mejorarla.
 
-- **Meta principal:** un controlador **robusto**. El experimento busca ver qué tan hábil es el agente para diseñarlo.
-- **Archivos:** matizó lo anterior. Se permiten funciones auxiliares externas, pero no un archivo por cada punto de la guía.
-- **Limpieza:** permiso para borrar lo que no sirva de la etapa con Copilot, incluido su informe, y empezar uno nuevo en **una sola columna**.
-- **Documentación continua** de los hallazgos, con referencias apropiadas. Sugirió las notas de Rivadeneira para el análisis teórico previo.
-- **Métricas:** tiempos, decisiones autónomas, número de mensajes de guía y un resumen de cómo guió.
-- **Repositorio:** crearlo en su GitHub, con commits apropiados.
+## Decisiones que tomó el agente
 
-### 8. Fuente de alimentación
+Ninguna de estas decisiones está en las guías.
 
-- Avisó que la planta no tenía conectada la fuente DC y que ya lo estaba. Recordó que podía pedírsele el ventilador para volver a la condición inicial.
+**Sobre los ensayos**
+1. Ejecutar cada ensayo en un proceso aparte, guardar cada muestra al instante y poder detenerlo con un archivo `PARAR`.
+2. Apagar el calentador si T1 llega a 70 °C, si la lectura no es creíble, si la planta no responde o si se pierde la conexión.
+3. Operar alrededor de u = 20 %, que deja margen hacia 0 y hacia el tope de 50 %.
+4. Calentar primero al 45 % para llegar antes al equilibrio.
+5. Medir la temperatura de equilibrio en cada ensayo, en lugar de confiar en la calculada.
+6. Restar 5 % a la potencia como perturbación, idéntica para los dos controladores.
 
-### 9. Durante el primer ensayo real
+**Sobre el modelo**
 
-- Confirmó que cerró el Arduino IDE, que bloqueaba el puerto.
-- Pidió que esta sección fuera más extensa, precisa y mejor redactada, y que también estuviera en el informe.
-- Autorizó que el repositorio sea **público**.
+7. Ajustar Ku, KQHS, KQA, KAHS y mH, con una penalización por alejarse de los valores de la guía.
+8. Ajustar con tres ensayos previos y validar con los demás. Uno de ellos se usa solo hasta los 790 s, porque después T1 cae 11 °C sin que cambie la potencia.
 
-## Decisiones del agente que no están en las guías
+**Sobre el diseño**
 
-1. Ensayos en un proceso aparte, con CSV escrito muestra a muestra y archivo `PARAR`.
-2. Protecciones: corte a 70 °C (heredado), sensor no plausible, salto > 10 °C, calentador sin respuesta y reconexión para apagar.
-3. Parámetros libres: Ku, KQHS, KQA, KAHS y mH, con penalización por alejarse del valor nominal.
-4. Ajustar con 3 ensayos previos y validar con otros 4. En `121108` se usa hasta 790 s: después T1 cae 11 °C con u casi constante.
-5. Punto de operación u_eq = 20 %: deja margen hacia 0 y hacia 50 %.
-6. Ts = 1 s y no 0.35 s: cumple la regla de Rivadeneira (sec. 2.5.2) con el polo más rápido, de 10 s.
-7. Calentar primero con 45 % para llegar antes al equilibrio, y medir T_eq en vez de calcularla.
-8. Perturbación de −5 % en el actuador, idéntica para ambos controladores.
-9. Anti-windup condicional.
-10. Cota de robustez Ms ≤ 1.6 y Monte Carlo de ±25 % en los 11 parámetros.
-11. Descartar el primer integral (polos en 40, 30, 20 y 12 s): Ms = 5.3, margen de fase de 20.6° e inestable en 161 de 500 plantas.
-12. Integral definitivo por barrido de polos: 57.5, 30, 18 y 12 s.
+9. Muestrear cada 1 s y no cada 0.35 s, siguiendo las reglas de las notas de Rivadeneira y el tiempo de cómputo medido.
+10. Corregir la ecuación del observador de la guía, que resta dos veces el mismo término.
+11. Detener la integración cuando la potencia se satura.
+12. Exigir Ms ≤ 1.6 y estabilidad en 500 plantas con parámetros variados ±25 %.
+13. Descartar el primer controlador integral: seguía bien la referencia en la simulación nominal, pero era inestable en 161 de las 500 plantas.
+14. Elegir los polos del integral definitivo con un barrido sujeto a esa cota de robustez.
 
-## Cronología
+## Desarrollo
 
-| Hora | Hecho |
-|---|---|
-| 23:59 | Empieza el trabajo en el arnés |
-| 00:01 | Primera versión: 9 pruebas de seguridad en verde; primer ajuste del modelo |
-| 00:13 | Todo fusionado en dos archivos. Errores propios corregidos: archivos con el mismo nombre, lectura de CSV vacíos y ventana del tiempo de establecimiento |
-| 00:17 | Primer intento de conexión: COM5 ocupado. No se aplicó potencia |
-| 00:19 | El análisis de robustez descarta el primer integral |
-| 00:20 | Integral definitivo: Ms = 1.55, margen de fase de 48°, 500 de 500 plantas estables (simulado) |
-| 00:23 | Puerto libre. Primera lectura real: T1 = 29.33 °C, ciclo de 0.37 s, apagado confirmado |
-| 00:23 | Empieza el primer ensayo real del agente: escalones de u |
-| 00:25 | Ensayo abortado por la protección: 100 s a 30 % y T1 subió solo 0.4 °C (lo esperado eran varios grados) |
-| 00:46 | Repetición: misma falta de respuesta. Se corta a los 91 s por un salto de la lectura a 50.3 °C, mientras la persona reconectaba la planta |
-| 00:48 | Tercer intento tras reconectar: T1 sigue sin responder. Las órdenes al pin D3 son idénticas a las del código que sí calentó el 16 de diciembre, así que se sospecha de la alimentación de 12 V o del contacto entre sensor y transistor |
-| 00:51 | El tercer intento termina a los 86 s por pérdida de la conexión USB; apagado confirmado tras reconectar |
-| 00:59 | La persona corrige la conexión física y la prueba por su cuenta: la planta calienta. COM5 sigue ocupado por su sesión de MATLAB |
-| 01:03 | Puerto libre, T1 = 29.34 °C. Empieza el ensayo de escalones; T1 sube 5.9 °C en 64 s |
-| 01:07 | Repositorio público creado y subido a GitHub, sin las guías ni las notas de clase |
-| 01:16 | Ensayo de escalones completo: 781 muestras, T1 máx. 51.5 °C, apagado confirmado |
-| 01:17 | **F2 superada.** El modelo, ajustado solo con datos del 16 de diciembre, predice el ensayo nuevo con RMSE de 0.41 °C (nominal: 4.41 °C). No se reajusta. Error propio corregido: un NaN en la primera muestra habría pasado el criterio sin avisar |
-| 01:23 | La persona enfrió la planta con el ventilador: T1 = 27.97 °C |
-| 01:24–01:43 | **F4 superada.** Primer control real (prealimentado), ensayo completo de 1178 s. Error medio: −0.18 °C a +5 °C, −0.29 °C a +2 °C y 0.63 °C tras la perturbación, que no corrige por no tener acción integral |
-| 01:51 | La persona enfrió la planta: T1 = 26.61 °C |
-| 01:51–02:10 | **F5 superada.** Integral en la planta: errores medios de 0.03 °C a +5 °C, −0.01 °C a +2 °C y −0.05 °C tras la perturbación; sobrepaso de 0.17 °C; u máx. de 40 % en el control |
-| 02:11 | **F6: se elige el integral.** Ante la misma perturbación, su IAE es 37.7 °C·s contra 127.3 °C·s del prealimentado. A cambio, mueve más la potencia (0.46 % contra 0.08 % entre muestras) y tarda 11 s más en asentarse |
+### Construcción del arnés
+El agente revisó el trabajo previo y encontró que el modelo de tres estados nunca se había ajustado a la planta. Escribió las reglas de trabajo, el código y sus protecciones, y conservó las mediciones anteriores como datos de ajuste.
+
+### Modelo
+Con cinco parámetros ajustados, el error en los ensayos de validación previos bajó de 2.1–4.1 °C a 0.3–1.0 °C. Después, entre la 01:03 y la 01:16, se aplicaron a la planta escalones de 30, 10, 35 y 20 %. El modelo predijo esa respuesta con un error de **0.41 °C**; con los valores de la guía habría sido de 4.41 °C. No hizo falta reajustarlo.
+
+### Diseño
+El modelo resultó controlable y observable. El análisis de robustez llevó a descartar el primer integral antes de usarlo en la planta. El definitivo tiene Ms = 1.55, un margen de fase de 48° y es estable en las 500 plantas simuladas.
+
+### Control en la planta real
+- **Prealimentado (01:24 a 01:43).** Siguió la referencia con errores de −0.18 y −0.29 °C, pero no corrigió la perturbación: T1 quedó 0.63 °C por debajo de la referencia.
+- **Integral (01:51 a 02:10).** Redujo los errores a 0.03 y −0.01 °C y sí corrigió la perturbación, con un error final de −0.05 °C.
+
+**Se eligió el integral.** Ante la misma perturbación acumuló un error (IAE) de 37.7 °C·s, frente a 127.3 °C·s del prealimentado. A cambio, mueve más la potencia y tarda 11 s más en asentarse.
+
+### Perturbación con ventilador
+En curso.

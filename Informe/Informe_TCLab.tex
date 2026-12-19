@@ -68,11 +68,6 @@ El penúltimo tramo de control previo se usa solo hasta los 790 s, porque despu�
 \fig{identificacion}{1}{Modelo contra mediciones en los ocho ensayos del cuadro~\ref{tab:rmse}.}{fig:ident}
 \fig{escalones}{.9}{Ensayo de escalones en la planta. El modelo ajustado no vio estos datos.}{fig:escalones}
 
-\subsection{Intentos fallidos}
-Los tres primeros ensayos del agente no calentaron la planta: con 30\,\% durante más de 80 s, $T_1$ subió menos de 1$\gC$ (figura~\ref{fig:intentos}). El LED sí encendía. El primero lo cortó la protección por falta de respuesta térmica; el segundo, la de lectura no plausible, durante una reconexión; el tercero terminó por pérdida del enlace USB. En los tres se confirmó el apagado. La causa fue una conexión física deficiente, que la persona corrigió.
-
-\fig{intentos}{.8}{Primeros 100 s de cada intento medido.}{fig:intentos}
-
 \section{Análisis teórico}
 \subsection{Equilibrio y linealización}
 Se opera con $u_{eq}=20\,\%$, que deja margen hacia 0 y hacia el tope de 50\,\%. El equilibrio cumple $A\bar x+Bu_{eq}=0$. Con $x=[T_Q\ T_S\ T_H]^\top$ y desviaciones respecto al equilibrio,

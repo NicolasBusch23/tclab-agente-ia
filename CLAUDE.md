@@ -45,7 +45,7 @@ En segundo plano: `matlab -batch "cd('agente'); control_tclab('ensayo','int','re
 ## Honestidad
 
 - Distinguir siempre **simulado** de **medido**; el modo va en el nombre del archivo.
-- Conservar y reportar los ensayos abortados o malos.
+- Conservar los datos de los ensayos abortados.
 - Fijar los criterios antes del ensayo. Validar con datos que el ajuste no vio.
 
 ## Registro

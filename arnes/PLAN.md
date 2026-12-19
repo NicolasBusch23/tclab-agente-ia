@@ -1,17 +1,49 @@
 # Plan de trabajo
 
-Criterios fijados el 2026-12-19, antes del primer ensayo del agente en la planta.
+El objetivo es controlar la temperatura T1 de un TCLab real con un controlador robusto, diseñado a partir del modelo térmico de tres estados. El trabajo avanza por fases, y cada una termina solo cuando cumple un criterio medible. Los criterios se fijaron el 19 de diciembre de 2026, antes de los ensayos de control, para que el resultado no influyera en la vara con que se mide.
 
-| Fase | Qué se hace | Planta | Criterio de salida |
-|---|---|:---:|---|
-| F0 | Arnés, pruebas de seguridad y enlace | sí (u = 0) | `pruebas` en verde; T1 con desviación < 0.5 °C; apagado confirmado; ciclo < Ts/2 |
-| F1 | Ajustar 5 parámetros con datos previos | no | RMSE de validación < 1 °C |
-| F2 | Ensayo nuevo con escalones de u | sí | RMSE < 1 °C sin usarlo en el ajuste. Si falla, reajustar con él y validar con los datos previos |
-| F3 | Linealizar, discretizar, controlabilidad, observabilidad, observador y dos controladores | no | Ms ≤ 1.6; estable en 500 plantas con parámetros ±25 %; u entre 0 y 50 % |
-| F4 | Controlador prealimentado: protocolo completo | sí | Ensayo completo; se reporta su error estacionario |
-| F5 | Controlador integral: mismo protocolo | sí | Error medio < 0.5 °C en los últimos 60 s de cada tramo; sobrepaso < 2 °C; u ≤ 50 % |
-| F6 | Comparar y elegir | no | Decisión con métricas medidas |
-| F7 | Perturbación real con ventilador | sí | Con el controlador elegido, T1 vuelve a ±1 °C de la referencia con el ventilador puesto, si u no se satura |
-| F8 | Informe y publicación | no | Otra persona puede repetirlo con el `README.md` |
+## Fases
 
-**Protocolo (F4 y F5):** calentar hasta el equilibrio de u = 20 %, medir T_eq y, desde ahí, +5 °C a los 30 s, +2 °C a los 300 s y perturbación de −5 % en el actuador a los 540 s; termina a los 780 s.
+### F0. Arnés y comprobación de la planta
+Se preparan las reglas de trabajo, el acceso al hardware y las protecciones. Antes de calentar, se lee T1 con potencia cero.
+**Termina cuando:** las protecciones pasan todas sus pruebas, la lectura de T1 tiene una desviación menor de 0.5 °C, el apagado se confirma y el ciclo de cómputo dura menos de la mitad del período de muestreo.
+
+### F1. Ajuste del modelo
+Se ajustan cinco parámetros del modelo de tres estados, el máximo que permite la guía, con mediciones previas de la planta.
+**Termina cuando:** el error (RMSE) es menor de 1 °C en ensayos que el ajuste no usó.
+
+### F2. Validación del modelo en la planta
+Se aplica una secuencia nueva de escalones de potencia y se compara la respuesta con la predicción del modelo.
+**Termina cuando:** el RMSE es menor de 1 °C sin usar ese ensayo en el ajuste. Si no se cumple, se reajusta con él y se valida con los datos previos.
+
+### F3. Análisis y diseño
+Se linealiza y discretiza el modelo, se comprueban la controlabilidad y la observabilidad, y se diseñan el observador de Luenberger y los dos controladores: prealimentado y con acción integral.
+**Termina cuando:** la sensibilidad máxima Ms no pasa de 1.6, el lazo es estable en 500 plantas simuladas con parámetros variados ±25 % y la potencia se mantiene entre 0 y 50 %.
+
+### F4. Controlador prealimentado en la planta
+**Termina cuando:** se completa el protocolo de ensayo y se reporta el error estacionario, sea cual sea.
+
+### F5. Controlador integral en la planta
+**Termina cuando:** con el mismo protocolo, el error medio de los últimos 60 s de cada tramo es menor de 0.5 °C, el sobrepaso es menor de 2 °C y la potencia no supera el 50 %.
+
+### F6. Comparación y elección
+**Termina cuando:** se elige un controlador con métricas medidas en la planta, no simuladas.
+
+### F7. Perturbación real
+Con el controlador elegido, la persona perturba la planta con un ventilador manual.
+**Termina cuando:** T1 vuelve a menos de 1 °C de la referencia con el ventilador encendido, siempre que la potencia no llegue a su tope.
+
+### F8. Informe y publicación
+**Termina cuando:** el informe está completo y otra persona puede repetir el trabajo siguiendo el `README.md`.
+
+## Protocolo de los ensayos de control
+
+Los dos controladores siguen el mismo protocolo, siempre desde la planta fría:
+
+1. Calentar al 45 % para acercarse rápido al punto de operación.
+2. Mantener el 20 % hasta que T1 se estabilice y medir ahí la temperatura de equilibrio.
+3. Cerrar el lazo. La referencia sube 5 °C a los 30 s y pasa a +2 °C a los 300 s.
+4. A los 540 s, restar 5 % a la potencia sin informar al controlador.
+5. Terminar a los 780 s y apagar.
+
+Entre un ensayo y otro, la persona enfría el transistor con el ventilador para que todos partan de una condición parecida.
