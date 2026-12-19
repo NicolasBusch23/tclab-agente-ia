@@ -30,3 +30,7 @@ desktop.ini
 .agents/
 /Guías para TCLab/*.pdf
 /Referencia Rivadeneira/*.pdf
+
+# Arnés del agente
+/PARAR
+/agente/datos/*_simulada_*

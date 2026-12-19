@@ -1,0 +1,423 @@
+function varargout = control_tclab(etapa, varargin)
+%CONTROL_TCLAB Control del TCLab con el modelo de 3 estados. Todo en un archivo.
+%   control_tclab("pruebas")                   seguridad, sin hardware
+%   control_tclab("hardware", puerto)          enlace y sensor, con u = 0
+%   control_tclab("identificar")               ajusta 5 parametros
+%   control_tclab("excitar", modo, puerto)     escalones de u para validar
+%   control_tclab("disenar")                   analisis, observador y 2 controladores
+%   control_tclab("robustez")                  ambos controladores, simulados
+%   control_tclab("ensayo", ctrl, modo, puerto, escenario)
+%        ctrl: "ff" (prealimentado) | "int" (accion integral)
+%        escenario: "protocolo" | "ventilador"
+%   control_tclab("resultados")                metricas y figuras de lo medido
+%   Detener un ensayo: crear un archivo PARAR en la raiz del proyecto.
+switch string(etapa)
+    case "pruebas",     pruebas();
+    case "hardware",    hardware(varargin{:});
+    case "identificar", [varargout{1:nargout}] = identificar();
+    case "excitar",     [varargout{1:nargout}] = excitar(varargin{:});
+    case "disenar",     [varargout{1:nargout}] = disenar();
+    case "robustez",    robustez();
+    case "ensayo",      [varargout{1:nargout}] = ensayo(varargin{:});
+    case "resultados",  resultados();
+    otherwise, error('tclab:etapa','Etapa desconocida: %s',etapa);
+end
+end
+
+%% ===== 1. Configuracion y modelo =====
+function c = config()
+c.raiz = fileparts(fileparts(mfilename('fullpath')));
+c.datos = fullfile(c.raiz,'agente','datos');
+c.figuras = fullfile(c.raiz,'agente','figuras');
+c.paro = fullfile(c.raiz,'PARAR');
+c.Ts = 1;                     % [s]
+c.uEq = 20;                   % [%] punto de operacion
+c.Tcorte = 70;                % [C] apaga y aborta
+c.Tmin = 10;                  % [C] menos: sensor suelto
+c.salto = 10;                 % [C] maximo entre muestras
+c.energiaSinRespuesta = 3000; % [% s] sin que T1 suba 2 C
+c.retrasoMax = 5;             % [s]
+if ~isfolder(c.datos), mkdir(c.datos); end
+if ~isfolder(c.figuras), mkdir(c.figuras); end
+end
+
+function p = nominal()         % tabla de la Parte 4 de la guia
+p = struct('mQ',1.9517e-3,'mS',2.3e-4,'mH',6e-3,'Cp',1900,'CH',880, ...
+    'KQHS',1/35.7,'KQS',1/56.55,'KQA',1/62.5,'KAS',1/180,'KAHS',1/14,'Ku',0.053);
+end
+
+function m = modelo(p, Ts)     % x = [TQ;TS;TH] - Ta,  y = TS - Ta
+CQ = p.Cp*p.mQ;  CS = p.Cp*p.mS;  CH = p.CH*p.mH;
+m.A = [-(p.KQHS+p.KQS+p.KQA)/CQ, p.KQS/CQ, p.KQHS/CQ
+        p.KQS/CS, -(p.KQS+p.KAS)/CS, 0
+        p.KQHS/CH, 0, -(p.KQHS+p.KAHS)/CH];
+m.B = [p.Ku/CQ;0;0];  m.C = [0 1 0];
+M = expm([m.A m.B;zeros(1,4)]*Ts);            % ZOH exacto
+m.Ad = M(1:3,1:3);  m.Bd = M(1:3,4);  m.p = p;  m.Ts = Ts;
+end
+
+function m = modeloAjustado()
+c = config();  s = load(fullfile(c.datos,'modelo.mat'));
+m = modelo(s.p, c.Ts);
+end
+
+%% ===== 2. Lazo de ensayo con seguridad =====
+function r = correr(planta, nombre, ley, durMax)
+% ley(t,T1) -> [u, info], info = struct(ref,xh(3x1),fase,fin)
+c = config();
+if isfile(c.paro), error('tclab:paro','Existe PARAR; borrelo para iniciar.'); end
+ini = datetime('now');
+base = fullfile(c.datos,sprintf('%s_%s_%s',nombre,planta.modo, ...
+    char(ini,'yyyyMMdd_HHmmss_SSS')));
+r = struct('nombre',char(nombre),'modo',char(planta.modo),'Ts',c.Ts, ...
+    'inicio',char(ini,'yyyy-MM-dd''T''HH:mm:ss'),'fin','','T1inicial',NaN, ...
+    'muestras',0,'T1max',NaN,'estado','iniciado','detalle','', ...
+    'apagadoConfirmado',false,'csv',[base '.csv']);
+fid = fopen(r.csv,'a');                        % 'a': cada linea llega al disco
+cierre = onCleanup(@() fclose(fid));
+apagado = onCleanup(@() planta.apagar());
+fprintf(fid,'t_s,T1_C,u_pct,ref_C,TQ_est_C,TS_est_C,TH_est_C,fase\n');
+try
+    Tant = median(arrayfun(@(~) planta.leerT1(),1:5));
+    r.T1inicial = Tant;  r.T1max = Tant;  energia = 0;  reloj = tic;
+    for k = 0:round(durMax/c.Ts)
+        t = k*c.Ts;
+        if planta.modo == "real"
+            pause(max(0,t-toc(reloj)));
+            if toc(reloj)-t > c.retrasoMax, error('tclab:retraso','Muestra atrasada.'); end
+            t = toc(reloj);
+        end
+        if isfile(c.paro), error('tclab:paro','Paro solicitado.'); end
+        T1 = planta.leerT1();
+        if ~isfinite(T1) || T1 < c.Tmin || abs(T1-Tant) > c.salto
+            error('tclab:sensor','Lectura no plausible: %.2f C.',T1);
+        elseif T1 >= c.Tcorte
+            error('tclab:corteTermico','T1 = %.2f C.',T1);
+        end
+        [u,i] = ley(t,T1);
+        u = planta.aplicar(u);
+        fprintf(fid,'%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d\n',t,T1,u,i.ref,i.xh,i.fase);
+        r.muestras = k+1;  r.T1max = max(r.T1max,T1);  Tant = T1;
+        energia = energia + u*c.Ts;
+        if energia > c.energiaSinRespuesta && r.T1max-r.T1inicial < 2
+            error('tclab:sinRespuesta','Se calienta pero T1 no sube.');
+        end
+        if i.fin, break, end
+        planta.avanzar();
+    end
+    r.estado = 'completo';
+catch ME
+    r.estado = 'abortado';  r.detalle = [ME.identifier ': ' ME.message];
+end
+r.apagadoConfirmado = planta.apagar();
+r.fin = char(datetime('now'),'yyyy-MM-dd''T''HH:mm:ss');
+f = fopen([base '.json'],'w');  fprintf(f,'%s',jsonencode(r,'PrettyPrint',true));  fclose(f);
+fprintf('%s: %s, %d muestras, T1max=%.2f C, apagado=%d %s\n',r.nombre, ...
+    r.estado,r.muestras,r.T1max,r.apagadoConfirmado,r.detalle);
+end
+
+function i = info(ref, xh, fase, fin)
+i = struct('ref',ref,'xh',xh,'fase',fase,'fin',fin);
+end
+
+%% ===== 3. Identificacion (puntos 1 a 3) =====
+function hardware(puerto)
+if nargin < 1, puerto = ""; end
+p = conexion_tclab("real",puerto);
+T = zeros(40,1);  dt = T;
+for i = 1:40, q = tic; T(i) = p.leerT1(); p.aplicar(0); dt(i) = toc(q); end
+fprintf('T1 = %.2f C, std %.3f C, ciclo mediano %.3f s, max %.3f s, apagado=%d\n', ...
+    mean(T),std(T),median(dt),max(dt),p.apagar());
+end
+
+function r = excitar(modo, puerto)
+if nargin < 2, puerto = ""; end
+if nargin < 1, modo = "simulada"; end
+c = config();
+pl = conexion_tclab(modo,puerto,modelo(nominal(),c.Ts));
+r = correr(pl,'excitacion',@ley,780);
+    function [u,i] = ley(t,~)
+        niveles = [30 10 35 20];  cambio = [0 180 360 500];
+        u = niveles(find(t >= cambio,1,'last'));
+        i = info(NaN,nan(3,1),0,false);
+    end
+end
+
+function s = identificar()
+c = config();  p1 = fullfile(c.datos,"previos");  p5 = p1;   % datos de la etapa con Copilot
+% 121108 se usa hasta 790 s: luego T1 cae 11 C con u casi constante
+% (perturbacion externa o falla de alimentacion).
+L = {fullfile(p1,'datos_parte1_u10_pct_20261216_062131.mat'),Inf,true
+     fullfile(p1,'datos_parte1_u15_pct_20261216_035549.mat'),Inf,true
+     fullfile(p5,'observador_parte5_parcial_20261216_111044.mat'),Inf,true
+     fullfile(p1,'datos_parte1_u20pct.mat'),Inf,false
+     fullfile(p1,'datos_parte1_u15pct.mat'),Inf,false
+     fullfile(p5,'observador_parte5_parcial_20261216_121108.mat'),790,false
+     fullfile(p5,'observador_parte5_parcial_20261216_124703.mat'),Inf,false};
+D = cellfun(@cargarMat,L(:,1),L(:,2));  aj = [L{:,3}]';
+e = dir(fullfile(c.datos,'excitacion_real_*.csv'));
+for i = 1:numel(e), D(end+1,1) = cargarCsv(fullfile(e(i).folder,e(i).name)); aj(end+1,1) = false; end %#ok<AGROW>
+
+nom = nominal();  libres = {'Ku','KQHS','KQA','KAHS','mH'};
+[p,q] = ajustar(D(aj),nom,libres);
+T = tabla(D,aj,nom,p);  disp(T)
+origen = "datos previos";
+nuevo = startsWith(T.ensayo,"excitacion") & ~aj;
+if any(T.RMSE_ajustado(nuevo) >= 1)
+    fprintf('El ensayo nuevo no cumple RMSE < 1 C: se reajusta con el.\n');
+    aj = nuevo;  [p,q] = ajustar(D(aj),nom,libres);
+    T = tabla(D,aj,nom,p);  disp(T);  origen = "ensayo nuevo";
+end
+m = modelo(p,c.Ts);
+s = struct('p',p,'factores',exp(q),'libres',{libres},'origen',origen, ...
+    'tau',sort(-1./eig(m.A))','ganancia',-m.C*(m.A\m.B),'tabla',T);
+save(fullfile(c.datos,'modelo.mat'),'-struct','s');
+fprintf('Factores: %s\ntau [s] = %s, ganancia = %.4f C/%%\n', ...
+    strjoin(compose('%s x%.3f',string(libres'),exp(q)')',', '),mat2str(s.tau,4),s.ganancia);
+fig = figure('Visible','off','Color','w','Position',[0 0 1200 900]);
+tiledlayout(fig,'flow','TileSpacing','compact');
+usos = ["validación","ajuste"];
+for i = 1:numel(D)
+    nexttile;  d = D(i);  plot(d.t,d.y,'Color',[.6 .6 .6]);  hold on
+    plot(d.t,d.Ta+respuesta(d,nom),'r--',d.t,d.Ta+respuesta(d,p),'b','LineWidth',1.3);
+    title(d.nombre+" ("+usos(aj(i)+1)+")",'Interpreter','none','FontSize',8);
+    xlabel('t (s)');  ylabel('T_1 (°C)');  grid on
+end
+legend('medido','nominal (guía)','ajustado','Location','southeast');
+guardar(fig,'identificacion');
+end
+
+function [p,q] = ajustar(D, nom, libres)
+costo = @(q) mean(arrayfun(@(d) rmse1(d,poner(nom,libres,q))^2,D)) + 1e-3*sum(q.^2);
+op = optimset('MaxFunEvals',3000,'MaxIter',3000,'TolX',1e-5,'TolFun',1e-7);
+q = zeros(1,numel(libres));
+for i = 1:3, q = fminsearch(costo,q,op); end
+p = poner(nom,libres,q);
+end
+function p = poner(p, libres, q)
+for i = 1:numel(q), p.(libres{i}) = p.(libres{i})*exp(q(i)); end
+end
+function y = respuesta(d, p)
+m = modelo(p,1);  [b,a] = ss2tf(m.Ad,m.Bd,m.C,0);  y = filter(b,a,d.u);
+end
+function e = rmse1(d, p), e = sqrt(mean((d.Ta+respuesta(d,p)-d.y).^2)); end
+function T = tabla(D, aj, nom, p)
+T = table([D.nombre]',aj,arrayfun(@(d) rmse1(d,nom),D),arrayfun(@(d) rmse1(d,p),D), ...
+    'VariableNames',{'ensayo','en_ajuste','RMSE_nominal','RMSE_ajustado'});
+end
+function d = cargarMat(f, tmax)
+s = load(f);  n = fieldnames(s);  s = s.(n{1});  [~,n] = fileparts(f);
+d = malla(s.t_s,s.T1_C,s.u_pct,s.Ta_C,string(n),tmax);
+end
+function d = cargarCsv(f)
+T = readtable(f);  [~,n] = fileparts(f);
+j = jsondecode(fileread(strrep(f,'.csv','.json')));
+d = malla(T.t_s,T.T1_C,T.u_pct,j.T1inicial,string(n),Inf);
+end
+function d = malla(t, y, u, Ta, nombre, tmax)
+d.t = (0:min(tmax,floor(t(end))))';
+d.y = interp1(t,y,d.t,'linear','extrap');
+d.u = interp1(t,u,d.t,'previous','extrap');
+d.Ta = Ta;  d.nombre = nombre;
+end
+
+%% ===== 4. Analisis y diseno (puntos 4 a 7, 12 y Parte 5) =====
+function d = disenar()
+c = config();  m = modeloAjustado();  Ts = c.Ts;
+rc = rank(ctrb(m.Ad,m.Bd));  ro = rank(obsv(m.Ad,m.C));
+assert(rc == 3 && ro == 3,'El modelo no es controlable u observable.');
+d.m = m;  d.uEq = c.uEq;  d.dxEq = -m.A\(m.B*c.uEq);   % equilibrio - Ta
+d.tauFF = [60 45 15];  d.tauInt = [57.5 30 18 12];  d.tauObs = [20 15 10];
+d.K = place(m.Ad,m.Bd,exp(-Ts./d.tauFF));
+d.p = 1/(m.C*((eye(3)-m.Ad+m.Bd*d.K)\m.Bd));
+Aa = [m.Ad zeros(3,1);-m.C 1];  Ba = [m.Bd;0];
+assert(rank(ctrb(Aa,Ba)) == 4,'El sistema aumentado no es controlable.');
+Ka = place(Aa,Ba,exp(-Ts./d.tauInt));  d.Ki = Ka(1:3);  d.Ka = Ka(4);
+d.L = place(m.Ad',m.C',exp(-Ts./d.tauObs))';
+save(fullfile(c.datos,'diseno.mat'),'-struct','d');
+fprintf('rango ctrb=%d (cond %.2g), obsv=%d (cond %.2g), aumentado=4\n', ...
+    rc,cond(ctrb(m.Ad,m.Bd)),ro,cond(obsv(m.Ad,m.C)));
+fprintf('A=%s\nB=%s\nAd=%s\nBd=%s\npolos Ad=%s\n',mat2str(m.A,5),mat2str(m.B,5), ...
+    mat2str(m.Ad,6),mat2str(m.Bd,5),mat2str(eig(m.Ad)',5));
+fprintf('x_eq-Ta=%s\nK=%s p=%.4f\nKi=%s Ka=%.5f\nL=%s\n',mat2str(d.dxEq',4), ...
+    mat2str(d.K,5),d.p,mat2str(d.Ki,5),d.Ka,mat2str(d.L',5));
+end
+
+%% ===== 5. Ensayo de control alrededor del equilibrio =====
+function r = ensayo(ctrl, modo, puerto, escenario, plantaSim)
+% Fases: 1 impulso de calentamiento, 2 espera del equilibrio con uEq,
+%        3 control con observador.
+if nargin < 2, modo = "simulada"; end
+if nargin < 3, puerto = ""; end
+if nargin < 4, escenario = "protocolo"; end
+c = config();  d = load(fullfile(c.datos,'diseno.mat'));  m = d.m;
+if nargin < 5, plantaSim = m; end
+pl = conexion_tclab(modo,puerto,plantaSim);
+uImpulso = 45;  tImpulso = duracionImpulso(m,uImpulso,c.uEq);
+fase = 1;  t0 = 0;  Teq = NaN;  hist = [];  xh = zeros(3,1);  xa = 0;
+r = correr(pl,char(escenario+"_"+ctrl),@ley,2400);
+
+    function [u,i] = ley(t,T1)
+        if fase == 1 && t >= tImpulso, fase = 2; t0 = t; end
+        if fase == 1, u = uImpulso; i = info(NaN,nan(3,1),1,false); return, end
+        if fase == 2
+            hist(end+1,:) = [t T1];
+            w = hist(hist(:,1) > t-120,:);
+            listo = false;
+            if t-t0 >= 240
+                lento = polyfit(w(:,1)-w(1,1),w(:,2),1);
+                listo = abs(lento(1)) < 0.003;       % 0.36 C en 120 s
+            end
+            if ~listo
+                if t-t0 > 1000, error('tclab:equilibrio','No hubo equilibrio.'); end
+                u = c.uEq;  i = info(NaN,nan(3,1),2,false);  return
+            end
+            Teq = mean(w(w(:,1) > t-60,2));  fase = 3;  t0 = t;
+        end
+        tc = t-t0;  [ref,du,fin] = guion(escenario,tc);
+        y = T1-Teq;
+        if ctrl == "ff", v = d.p*ref - d.K*xh;
+        else,            v = -d.Ki*xh - d.Ka*xa; end
+        us = min(50,max(0,c.uEq+v));             % lo que el controlador ordena
+        if us == c.uEq+v || (us-c.uEq-v)*(ref-y) > 0
+            xa = xa + ref - y;                   % anti-windup condicional
+        end
+        i = info(Teq+ref,Teq+xh+(d.dxEq-d.dxEq(2)),3,fin);
+        xh = m.Ad*xh + m.Bd*(us-c.uEq) + d.L*(y-m.C*xh);
+        u = us+du;                               % perturbacion que el lazo no conoce
+    end
+end
+
+function [ref,du,fin] = guion(escenario, tc)
+du = 0;
+if escenario == "ventilador"
+    ref = 0;  fin = tc >= 900;
+else
+    ref = 5*(tc >= 30) - 3*(tc >= 300);          % +5 C y luego +2 C
+    du = -5*(tc >= 540);                         % -5 % en el actuador
+    fin = tc >= 780;
+end
+end
+
+function tb = duracionImpulso(m, uImp, uEq)
+% Duracion que deja el estado mas cerca del equilibrio de uEq a los 60 s.
+xe = -m.A\(m.B*uEq);  mejor = Inf;  tb = 0;
+for n = 10:300
+    x = zeros(3,1);
+    for k = 1:n+60, x = m.Ad*x + m.Bd*(uImp*(k<=n)+uEq*(k>n)); end
+    if norm(x-xe) < mejor, mejor = norm(x-xe); tb = n*m.Ts; end
+end
+end
+
+%% ===== 6. Robustez simulada y resultados =====
+function robustez()
+c = config();  d = load(fullfile(c.datos,'diseno.mat'));  m = d.m;  rng(7);
+% Margenes a la entrada de la planta y Monte Carlo de los 11 parametros +-25 %
+campos = fieldnames(m.p);  N = 500;
+for ctrl = ["ff" "int"]
+    [Ac,Bc,Cc] = compensador(d,ctrl);  Ts = m.Ts;
+    lazo = -ss(Ac,Bc,Cc,0,Ts)*ss(m.Ad,m.Bd,m.C,0,Ts);
+    w = logspace(-4,log10(pi/Ts),4000);
+    S = squeeze(abs(1./(1+freqresp(lazo,w))));
+    a = allmargin(lazo);  radio = zeros(N,1);
+    for k = 1:N
+        p = m.p;
+        for j = 1:numel(campos), p.(campos{j}) = p.(campos{j})*(0.75+0.5*rand); end
+        q = modelo(p,Ts);  radio(k) = max(abs(eig([q.Ad q.Bd*Cc; Bc*q.C Ac])));
+    end
+    fprintf('%s: estable=%d, MG=%s, MF=%s grados, Ms=%.2f, Monte Carlo estables %d/%d (radio max %.4f)\n', ...
+        ctrl,a.Stable,mat2str(a.GainMargin,3),mat2str(a.PhaseMargin,3),max(S),sum(radio<1),N,max(radio));
+end
+g = [0.85 1 1.15];
+for ctrl = ["ff" "int"]
+    for k = 1:3
+        p = m.p;  p.Ku = p.Ku*g(k);  rng(k);
+        r = ensayo(ctrl,"simulada","","protocolo",modelo(p,m.Ts));
+        fprintf('  %s ganancia x%.2f: %s\n',ctrl,g(k),jsonencode(metricas(r.csv)));
+    end
+end
+end
+
+function [Ac,Bc,Cc] = compensador(d, ctrl)
+m = d.m;
+if ctrl == "ff"
+    Ac = m.Ad-m.Bd*d.K-d.L*m.C;  Bc = d.L;  Cc = -d.K;
+else
+    Ac = [m.Ad-m.Bd*d.Ki-d.L*m.C, -m.Bd*d.Ka; 0 0 0 1];
+    Bc = [d.L;-1];  Cc = [-d.Ki -d.Ka];
+end
+end
+
+function x = metricas(csv)
+T = readtable(csv);  T = T(T.fase == 3,:);  tc = T.t_s-T.t_s(1);  e = T.ref_C-T.T1_C;
+sel = @(a,b) tc >= a & tc < b;
+x.e_5C = mean(e(sel(240,300)));  x.e_2C = mean(e(sel(480,540)));
+x.e_pert = mean(e(sel(720,780)));
+x.sobrepaso = max(movmean(-e(sel(30,300)),5));
+x.sobrepaso_baja = max(movmean(e(sel(300,540)),5));
+x.caida_pert = max(movmean(e(sel(540,780)),5));
+x.IAE = trapz(tc,abs(e));  x.IAE_pert = trapz(tc(sel(540,781)),abs(e(sel(540,781))));
+x.ruido_u = std(diff(T.u_pct(sel(230,295))));  x.uMax = max(T.u_pct);  x.uMin = min(T.u_pct);
+s = find(sel(30,296) & abs(movmean(e,5)) > 0.5,1,'last');
+x.t_est = tc(s)-30;                              % banda de +-0.5 C
+end
+
+function resultados()
+c = config();  fig = figure('Visible','off','Color','w','Position',[0 0 1000 1000]);
+tiledlayout(fig,3,1,'TileSpacing','compact');  ax = [nexttile nexttile nexttile];
+nombres = struct('ff','prealimentado','int','integral');  col = struct('ff','r','int','b');
+for ctrl = ["ff" "int"]
+    f = dir(fullfile(c.datos,"protocolo_"+ctrl+"_real_*.json"));  csv = "";
+    for i = 1:numel(f)
+        j = jsondecode(fileread(fullfile(f(i).folder,f(i).name)));
+        if strcmp(j.estado,'completo'), csv = strrep(fullfile(f(i).folder,f(i).name),'.json','.csv'); end
+    end
+    if csv == "", fprintf('Sin ensayo real completo: %s\n',ctrl); continue, end
+    disp(ctrl);  disp(metricas(csv));
+    T = readtable(csv);  T = T(T.fase == 3,:);  tc = T.t_s-T.t_s(1);
+    Teq = T.ref_C(1);  n = nombres.(ctrl);
+    hold(ax,'on');
+    plot(ax(1),tc,T.T1_C-Teq,col.(ctrl),'DisplayName',n);
+    plot(ax(2),tc,T.u_pct,col.(ctrl),'DisplayName',n);
+    plot(ax(3),tc,T.T1_C-T.TS_est_C,col.(ctrl),'DisplayName',n);
+end
+tc = 0:780;  plot(ax(1),tc,arrayfun(@(t) guion("protocolo",t),tc),'k--','DisplayName','referencia');
+ylabel(ax(1),'T_1 - T_{eq} (°C)');  ylabel(ax(2),'u aplicada (%)');
+ylabel(ax(3),'T_1 - T_S estimada (°C)');  xlabel(ax(3),'t (s)');
+for a = ax, grid(a,'on'); legend(a,'Location','best'); xline(a,540,':','HandleVisibility','off'); end
+guardar(fig,'control_real');
+end
+
+function guardar(fig, nombre)
+c = config();  exportgraphics(fig,fullfile(c.figuras,[nombre '.png']),'Resolution',150);
+close(fig)
+end
+
+%% ===== 7. Pruebas de seguridad, sin hardware =====
+function pruebas()
+c = config();  m = modelo(nominal(),c.Ts);  rng(1);
+casos = {"normal",      15,  "",             '',                 true
+         "satura",      500, "",             'corteTermico',     true
+         "no finita",   NaN, "",             'uInvalida',        true
+         "sensor",      20,  "sensor",       'sensor',           true
+         "calentador",  20,  "calentador",   'sinRespuesta',     true
+         "enlace",      20,  "comunicacion", 'comunicacion',     false
+         "paro",        -1,  "",             'paro',             true};
+for k = 1:size(casos,1)
+    pl = conexion_tclab("simulada","",m);  pl.falla = casos{k,3};  u0 = casos{k,2};
+    r = correr(pl,'prueba',@ley,600);
+    M = readmatrix(r.csv,'NumHeaderLines',1);
+    if isfile(c.paro) && u0 < 0, delete(c.paro); end
+    assert(contains(r.detalle,casos{k,4}) && ...
+        strcmp(r.estado,'completo') == isempty(casos{k,4}),'Fallo: %s',casos{k,1});
+    assert(r.apagadoConfirmado == casos{k,5},'Apagado mal reportado: %s',casos{k,1});
+    assert(size(M,1) == r.muestras && (isempty(M) || max(M(:,3)) <= 50));
+end
+assert(abs(-m.C*(m.A\m.B)-0.99954) < 1e-4);
+delete(fullfile(c.datos,'prueba_simulada_*'));
+fprintf('PRUEBAS OK: %d casos\n',size(casos,1));
+    function [u,i] = ley(t,~)
+        u = u0;  i = info(NaN,nan(3,1),0,false);
+        if u0 < 0, u = 10; if t == 10, fclose(fopen(c.paro,'w')); end, end
+    end
+end
