@@ -396,6 +396,106 @@ c = config();  exportgraphics(fig,fullfile(c.figuras,[nombre '.pdf']),'ContentTy
 close(fig)
 end
 
+%% ===== 7. Figuras vectoriales del informe =====
+function figurasInforme()
+% Contrasta cada ensayo real con su simulacion. Guarda PDF vectorial.
+c = config();  d = load(fullfile(c.datos,'diseno.mat'));  m = d.m;
+nombre = struct('ff','Prealimentado','int','Integral');
+azul = [0 .35 .75];  rojo = [.85 .2 .1];  gris = [.55 .55 .55];
+
+% Ensayo de escalones: prediccion del modelo, sin reajuste
+f = ultimo('excitacion_real_*');
+if f ~= ""
+    q = cargarCsv(f);  fig = lienzo(12);  tl = tiledlayout(fig,3,1,'TileSpacing','compact');
+    ax = nexttile(tl,[2 1]);  plot(q.t,q.y,'Color',gris,'LineWidth',1.6);  hold on
+    plot(q.t,q.Ta+respuesta(q,nominal()),'--','Color',rojo,'LineWidth',1.1);
+    plot(q.t,q.Ta+respuesta(q,m.p),'Color',azul,'LineWidth',1.1);
+    ylabel('T_1 (°C)');  legend('medido','modelo con valores de la guía','modelo ajustado','Location','southeast');
+    ax(2) = nexttile(tl);  stairs(q.t,q.u,'k');  ylabel('u (%)');  ylim([0 50]);  xlabel('t (s)');
+    grid(ax,'on');  linkaxes(ax,'x');  guardar(fig,'escalones');
+end
+
+% Intentos sin respuesta termica
+e = dir(fullfile(c.datos,'excitacion_real_*.json'));  fig = lienzo(7);  hold on
+for i = 1:numel(e)
+    j = jsondecode(fileread(fullfile(e(i).folder,e(i).name)));
+    T = readtable(fullfile(e(i).folder,strrep(e(i).name,'.json','.csv')));  T = T(T.t_s <= 100,:);
+    if strcmp(j.estado,'completo'), plot(T.t_s,T.T1_C-T.T1_C(1),'Color',azul,'LineWidth',1.6,'DisplayName','tras corregir la conexión');
+    else, plot(T.t_s,T.T1_C-T.T1_C(1),'--','DisplayName',['abortado, ' j.inicio(12:16)]); end
+end
+xlabel('t (s)');  ylabel('T_1 - T_1(0) (°C)');  grid on;  legend('Location','northwest');  guardar(fig,'intentos');
+
+% Sensibilidad, incluido el integral descartado
+x = d;  Aa = [m.Ad zeros(3,1);-m.C 1];  K = place(Aa,[m.Bd;0],exp(-m.Ts./[40 30 20 12]));
+x.Ki = K(1:3);  x.Ka = K(4);  w = logspace(-4,log10(pi/m.Ts),600);
+fig = lienzo(7);  semilogx(w,sens(d,"ff",w),'Color',rojo,'LineWidth',1.3);  hold on
+semilogx(w,sens(d,"int",w),'Color',azul,'LineWidth',1.3);  semilogx(w,sens(x,"int",w),'--','Color',gris,'LineWidth',1.3);
+yline(1.6,':','cota 1.6');  xlabel('\omega (rad/s)');  ylabel('|S(e^{j\omega T_s})|');  grid on
+legend('prealimentado','integral elegido','integral descartado','Location','northwest');  guardar(fig,'sensibilidad');
+
+% Ensayos de control: medido contra simulado, y estados estimados
+for ctrl = ["ff" "int"]
+    for esc = ["protocolo" "ventilador"]
+        f = ultimo(esc+"_"+ctrl+"_real_*");  if f == "", continue, end
+        R = readtable(f);  t3 = find(R.fase == 3,1);
+        fig = lienzo(12);  tl = tiledlayout(fig,3,1,'TileSpacing','compact');
+        ax = nexttile(tl,[2 1]);  plot(R.t_s,R.T1_C,'Color',azul);  hold on
+        yline(R.ref_C(t3),':');  xline(R.t_s(t3),'k--','inicio del control','LabelVerticalAlignment','bottom');
+        plot(R.t_s,R.ref_C,'k--');  ylabel('T_1 (°C)');
+        ax(2) = nexttile(tl);  stairs(R.t_s,R.u_pct,'k');  ylabel('u (%)');  ylim([0 50]);  xlabel('t (s)');
+        grid(ax,'on');  linkaxes(ax,'x');  guardar(fig,char(esc+"_"+ctrl+"_completo"));
+        R = R(t3:end,:);  tc = R.t_s-R.t_s(1);  Teq = R.ref_C(1);
+        if esc == "protocolo"
+            s = simularControl(d,ctrl);
+            fig = lienzo(12);  tl = tiledlayout(fig,3,1,'TileSpacing','compact');
+            ax = nexttile(tl,[2 1]);  plot(tc,R.T1_C-Teq,'Color',gris,'LineWidth',1.2);  hold on
+            plot(s.t,s.y,'Color',azul,'LineWidth',1.2);  stairs(tc,R.ref_C-Teq,'k--');
+            xline(540,':','perturbación');  ylabel('T_1 - T_{eq} (°C)');
+            legend('medido','simulado','referencia','Location','northeast');  title(nombre.(ctrl));
+            ax(2) = nexttile(tl);  stairs(tc,R.u_pct,'Color',gris);  hold on;  stairs(s.t,s.u,'Color',azul);
+            ylabel('u (%)');  ylim([0 50]);  xlabel('t desde el inicio del control (s)');
+            grid(ax,'on');  linkaxes(ax,'x');  guardar(fig,char("contraste_"+ctrl));
+            fprintf('%s: RMSE medido-simulado %.3f C, observador %.3f C\n',ctrl, ...
+                sqrt(mean((R.T1_C-Teq-interp1(s.t,s.y,tc,'linear','extrap')).^2)),sqrt(mean((R.T1_C-R.TS_est_C).^2)));
+        end
+        fig = lienzo(8);  plot(tc,R.TQ_est_C,'Color',rojo);  hold on;  plot(tc,R.T1_C,'Color',gris);
+        plot(tc,R.TS_est_C,'Color',azul);  plot(tc,R.TH_est_C,'Color',[.2 .6 .2]);  grid on
+        xlabel('t desde el inicio del control (s)');  ylabel('temperatura (°C)');
+        legend('T_Q estimada','T_S medida (T_1)','T_S estimada','T_H estimada','Location','eastoutside');
+        guardar(fig,char(esc+"_"+ctrl+"_estados"));
+    end
+end
+end
+
+function s = simularControl(d, ctrl)     % lazo nominal, sin ruido
+m = d.m;  x = zeros(3,1);  xh = x;  xa = 0;  s.t = (0:780)';  s.y = s.t;  s.u = s.t;
+for k = 1:781
+    [ref,du] = guion("protocolo",s.t(k));  y = m.C*x;
+    if ctrl == "ff", v = d.p*ref-d.K*xh; else, v = -d.Ki*xh-d.Ka*xa; end
+    us = min(50,max(0,d.uEq+v));
+    if us == d.uEq+v || (us-d.uEq-v)*(ref-y) > 0, xa = xa+ref-y; end
+    xh = m.Ad*xh+m.Bd*(us-d.uEq)+d.L*(y-m.C*xh);
+    s.y(k) = y;  s.u(k) = us+du;  x = m.Ad*x+m.Bd*(us+du-d.uEq);
+end
+end
+
+function S = sens(d, ctrl, w)
+[Ac,Bc,Cc] = compensador(d,ctrl);  m = d.m;  z = exp(1i*w*m.Ts);
+L = -arrayfun(@(q) (Cc*((q*eye(size(Ac))-Ac)\Bc))*(m.C*((q*eye(3)-m.Ad)\m.Bd)),z);
+S = abs(1./(1+L));
+end
+
+function f = ultimo(patron)              % ultimo ensayo completo
+c = config();  e = dir(fullfile(c.datos,patron+".json"));  f = "";
+for i = 1:numel(e)
+    g = fullfile(e(i).folder,e(i).name);  j = jsondecode(fileread(g));
+    if strcmp(j.estado,'completo'), f = string(strrep(g,'.json','.csv')); end
+end
+end
+function fig = lienzo(alto)
+fig = figure('Visible','off','Color','w','Units','centimeters','Position',[0 0 16 alto]);
+end
+
 %% ===== 8. Pruebas de seguridad, sin hardware =====
 function pruebas()
 c = config();  m = modelo(nominal(),c.Ts);  rng(1);
