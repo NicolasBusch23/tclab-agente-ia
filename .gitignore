@@ -34,3 +34,4 @@ desktop.ini
 # Arnés del agente
 /PARAR
 /agente/datos/*_simulada_*
+/Informe/*.log

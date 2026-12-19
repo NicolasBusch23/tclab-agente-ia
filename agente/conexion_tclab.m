@@ -5,12 +5,13 @@ classdef conexion_tclab < handle
 %   Solo canal 1. El sensor 2 esta averiado: H2 queda siempre en 0.
     properties (Constant)
         uMin = 0             % [%]
-        uMax = 50            % [%] limite de la guia
+        uTecho = 70          % [%] nadie puede pedir un limite mayor
         escalaH1 = 0.9       % igual que Codigos/Base/tclab.m
         nLecturas = 10       % promedio por muestra; 1 LSB del ADC = 0.49 C
     end
     properties (SetAccess = private)
         modo
+        uMax = 50            % [%] limite de la guia; 70 solo en "ventilador70"
         uAplicada = 0
         apagadoConfirmado = false
     end
@@ -25,7 +26,12 @@ classdef conexion_tclab < handle
         m
     end
     methods
-        function obj = conexion_tclab(modo, puerto, modelo)
+        function obj = conexion_tclab(modo, puerto, modelo, uMax)
+            if nargin > 3
+                assert(isscalar(uMax) && uMax > 0 && uMax <= obj.uTecho, ...
+                    'tclab:limite','Limite de u no permitido.');
+                obj.uMax = uMax;
+            end
             obj.modo = string(modo);
             if nargin > 1, obj.puerto = string(puerto); else, obj.puerto = ""; end
             if obj.modo == "simulada", obj.m = modelo; else, obj.conectar(); end
@@ -79,7 +85,7 @@ classdef conexion_tclab < handle
             end
         end
         function delete(obj)
-            if ~obj.apagadoConfirmado, obj.apagar(); end
+            if ~isempty(obj.modo) && ~obj.apagadoConfirmado, obj.apagar(); end
         end
     end
     methods (Access = private)

@@ -31,7 +31,7 @@ El agente decide y ejecuta todo, ensayos físicos incluidos, respetando la secci
 ## Seguridad (no negociable)
 
 1. El hardware se toca **solo** con `conexion_tclab` y el lazo `correr`.
-2. u entre 0 y 50 %, corte a 70 °C. No se relajan para que un ensayo pase.
+2. u entre 0 y 50 %, corte a 70 °C. No se relajan para que un ensayo pase. Única excepción, autorizada por Nicolás: el escenario `ventilador70` admite u hasta 70 %. El corte no cambia.
 3. Solo transistor 1. El sensor 2 está averiado: H2 siempre en 0.
 4. Antes de usar la planta en una sesión: `pruebas` en verde y `hardware` correcto.
 5. Ningún controlador va a la planta sin pasar `robustez`: Ms ≤ 1.6 y estable en todo el Monte Carlo.
@@ -52,7 +52,7 @@ En segundo plano: `matlab -batch "cd('agente'); control_tclab('ensayo','int','re
 
 - Al cerrar cada fase: `arnes/BITACORA.md`, informe y commit. Las horas salen del reloj o de los JSON, nunca de memoria.
 - Anotar toda decisión que no esté explícita en las guías.
-- Informe: LaTeX de **una columna**, secuencial, citando de dónde sale cada ecuación.
+- Informe: `Informe/Informe_TCLab.tex`, LaTeX de **una columna**, secuencial, citando de dónde sale cada ecuación.
 
 ## Trampas conocidas
 

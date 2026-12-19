@@ -8,7 +8,7 @@ function varargout = control_tclab(etapa, varargin)
 %   control_tclab("robustez")                  ambos controladores, simulados
 %   control_tclab("ensayo", ctrl, modo, puerto, escenario)
 %        ctrl: "ff" (prealimentado) | "int" (accion integral)
-%        escenario: "protocolo" | "ventilador"
+%        escenario: "protocolo" | "ventilador" | "ventilador70" (u hasta 70 %)
 %   control_tclab("resultados")                metricas y figuras (PDF) de lo medido
 %   Detener un ensayo: crear un archivo PARAR en la raiz del proyecto.
 switch string(etapa)
@@ -19,7 +19,7 @@ switch string(etapa)
     case "disenar",     [varargout{1:nargout}] = disenar();
     case "robustez",    robustez();
     case "ensayo",      [varargout{1:nargout}] = ensayo(varargin{:});
-    case "resultados",  resultados(); figurasInforme();
+    case "resultados",  resultados(); figurasInforme(); rafagas();
     otherwise, error('tclab:etapa','Etapa desconocida: %s',etapa);
 end
 end
@@ -71,7 +71,7 @@ base = fullfile(c.datos,sprintf('%s_%s_%s',nombre,planta.modo, ...
     char(ini,'yyyyMMdd_HHmmss_SSS')));
 r = struct('nombre',char(nombre),'modo',char(planta.modo),'Ts',c.Ts, ...
     'inicio',char(ini,'yyyy-MM-dd''T''HH:mm:ss'),'fin','','T1inicial',NaN, ...
-    'muestras',0,'T1max',NaN,'estado','iniciado','detalle','', ...
+    'uLimite',planta.uMax,'muestras',0,'T1max',NaN,'estado','iniciado','detalle','', ...
     'apagadoConfirmado',false,'csv',[base '.csv']);
 fid = fopen(r.csv,'a');                        % 'a': cada linea llega al disco
 cierre = onCleanup(@() fclose(fid));
@@ -156,7 +156,7 @@ L = {fullfile(p1,'datos_parte1_u10_pct_20261216_062131.mat'),Inf,true
      fullfile(p5,'observador_parte5_parcial_20261216_124703.mat'),Inf,false};
 D = cellfun(@cargarMat,L(:,1),L(:,2));  aj = [L{:,3}]';
 e = dir(fullfile(c.datos,'excitacion_real_*.csv'));
-for i = 1:numel(e)                             % los abortados no calentaron
+for i = 1:numel(e)                             % solo ensayos completos
     f = fullfile(e(i).folder,e(i).name);  j = jsondecode(fileread(strrep(f,'.csv','.json')));
     if strcmp(j.estado,'completo'), D(end+1,1) = cargarCsv(f); aj(end+1,1) = false; end %#ok<AGROW>
 end
@@ -255,7 +255,8 @@ if nargin < 3, puerto = ""; end
 if nargin < 4, escenario = "protocolo"; end
 c = config();  d = load(fullfile(c.datos,'diseno.mat'));  m = d.m;
 if nargin < 5, plantaSim = m; end
-pl = conexion_tclab(modo,puerto,plantaSim);
+uMax = 50;  if escenario == "ventilador70", uMax = 70; end   % autorizado por Nicolas
+pl = conexion_tclab(modo,puerto,plantaSim,uMax);
 uImpulso = 45;  tImpulso = duracionImpulso(m,uImpulso,c.uEq);
 fase = 1;  t0 = 0;  Teq = NaN;  hist = [];  xh = zeros(3,1);  xa = 0;
 r = correr(pl,char(escenario+"_"+ctrl),@ley,2400);
@@ -281,7 +282,7 @@ r = correr(pl,char(escenario+"_"+ctrl),@ley,2400);
         y = T1-Teq;
         if ctrl == "ff", v = d.p*ref - d.K*xh;
         else,            v = -d.Ki*xh - d.Ka*xa; end
-        us = min(50,max(0,c.uEq+v));             % lo que el controlador ordena
+        us = min(uMax,max(0,c.uEq+v));           % lo que el controlador ordena
         if us == c.uEq+v || (us-c.uEq-v)*(ref-y) > 0
             xa = xa + ref - y;                   % anti-windup condicional
         end
@@ -293,7 +294,7 @@ end
 
 function [ref,du,fin] = guion(escenario, tc)
 du = 0;
-if escenario == "ventilador"
+if startsWith(escenario,"ventilador")
     ref = 0;  fin = tc >= 900;
 else
     ref = 5*(tc >= 30) - 3*(tc >= 300);          % +5 C y luego +2 C
@@ -415,16 +416,6 @@ if f ~= ""
     grid(ax,'on');  linkaxes(ax,'x');  guardar(fig,'escalones');
 end
 
-% Intentos sin respuesta termica
-e = dir(fullfile(c.datos,'excitacion_real_*.json'));  fig = lienzo(7);  hold on
-for i = 1:numel(e)
-    j = jsondecode(fileread(fullfile(e(i).folder,e(i).name)));
-    T = readtable(fullfile(e(i).folder,strrep(e(i).name,'.json','.csv')));  T = T(T.t_s <= 100,:);
-    if strcmp(j.estado,'completo'), plot(T.t_s,T.T1_C-T.T1_C(1),'Color',azul,'LineWidth',1.6,'DisplayName','tras corregir la conexión');
-    else, plot(T.t_s,T.T1_C-T.T1_C(1),'--','DisplayName',['abortado, ' j.inicio(12:16)]); end
-end
-xlabel('t (s)');  ylabel('T_1 - T_1(0) (°C)');  grid on;  legend('Location','northwest');  guardar(fig,'intentos');
-
 % Sensibilidad, incluido el integral descartado
 x = d;  Aa = [m.Ad zeros(3,1);-m.C 1];  K = place(Aa,[m.Bd;0],exp(-m.Ts./[40 30 20 12]));
 x.Ki = K(1:3);  x.Ka = K(4);  w = logspace(-4,log10(pi/m.Ts),600);
@@ -496,6 +487,29 @@ function fig = lienzo(alto)
 fig = figure('Visible','off','Color','w','Units','centimeters','Position',[0 0 16 alto]);
 end
 
+function rafagas()
+% Prueba con ventilador. Inicio y fin de cada rafaga, en s desde el cierre del
+% lazo, leidos del cambio brusco de T1 y coherentes con los avisos de Nicolas.
+c = config();  f = ultimo("ventilador_int_real_*");  if f == "", return, end
+R = readtable(f);  R = R(R.fase == 3,:);  t = R.t_s-R.t_s(1);  e = R.T1_C-R.ref_C;
+raf = [124 293;476 668];  fin = [476 t(end)+1];  es = movmean(e,5);
+fig = lienzo(12);  tl = tiledlayout(fig,3,1,'TileSpacing','compact');
+ax = nexttile(tl,[2 1]);  plot(t,R.T1_C,'Color',[0 .35 .75],'LineWidth',1.2);  hold on
+plot(t,R.ref_C,'k--');  ylabel('T_1 (°C)');
+ax(2) = nexttile(tl);  stairs(t,R.u_pct,'k');  ylim([0 55]);  ylabel('u (%)');  xlabel('t desde el inicio del control (s)');
+for a = ax, for k = 1:2, xregion(a,raf(k,1),raf(k,2),'FaceColor',[.3 .7 .9]); end, grid(a,'on'); end
+legend(ax(1),'medido','referencia','ventilador encendido','Location','southeast');  linkaxes(ax,'x');
+guardar(fig,'ventilador');
+b = t < 120;  fprintf('Sin ventilador: error medio %.3f C, std %.3f C\n',mean(e(b)),std(e(b)));
+for k = 1:2
+    on = t >= raf(k,1) & t < raf(k,2);  off = t >= raf(k,2) & t < fin(k);  tf = t(off);  ef = es(off);
+    s = find(abs(ef) > 0.5,1,'last');  r = find(ef > -0.5,1);
+    fprintf('Rafaga %d: %d s, error min %.2f C, u=50 el %.0f %% del tiempo; regreso a -0.5 C en %.0f s, sobrepaso %.2f C, asentado a +-0.5 C en %.0f s\n', ...
+        k,diff(raf(k,:)),min(es(on)),100*mean(R.u_pct(on) >= 49.9),tf(r)-raf(k,2),max(ef),tf(s)+1-raf(k,2));
+end
+u = t > t(end)-60;  fprintf('Ultimos 60 s: error medio %.3f C\n',mean(e(u)));
+end
+
 %% ===== 8. Pruebas de seguridad, sin hardware =====
 function pruebas()
 c = config();  m = modelo(nominal(),c.Ts);  rng(1);
@@ -517,6 +531,12 @@ for k = 1:size(casos,1)
     assert(size(M,1) == r.muestras && (isempty(M) || max(M(:,3)) <= 50));
 end
 assert(abs(-m.C*(m.A\m.B)-0.99954) < 1e-4);
+for lim = [50 70]                              % el limite pedido se respeta
+    pl = conexion_tclab("simulada","",m,lim);  assert(pl.aplicar(500) == lim);  pl.apagar();
+end
+rechazo = false;
+try conexion_tclab("simulada","",m,71); catch ME, rechazo = strcmp(ME.identifier,'tclab:limite'); end
+assert(rechazo,'Se acepto un limite mayor de 70.');
 delete(fullfile(c.datos,'prueba_simulada_*'));
 fprintf('PRUEBAS OK: %d casos\n',size(casos,1));
     function [u,i] = ley(t,~)

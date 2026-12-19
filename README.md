@@ -2,7 +2,7 @@
 
 Un agente (Claude Code, conectado a MATLAB) diseña y prueba en la planta real dos controladores de temperatura para el TCLab, con un modelo térmico de **3 estados** y un observador de Luenberger. Es un trabajo del curso de Control en Variables de Estado de la Universidad Nacional de Colombia.
 
-**Estado:** los dos controladores ya se probaron en la planta y se eligió el integral. Falta la prueba con ventilador y cerrar el informe. El avance se cuenta en la [bitácora](arnes/BITACORA.md).
+**Resultado:** se eligió el controlador integral. En la planta real mantuvo el error medio por debajo de 0.05 °C y corrigió una perturbación de −5 % en la potencia. El desarrollo completo está en el [informe](Informe/Informe_TCLab.pdf) y el proceso, en la [bitácora](arnes/BITACORA.md).
 
 ## Qué hizo cada quien
 
@@ -19,6 +19,7 @@ Un agente (Claude Code, conectado a MATLAB) diseña y prueba en la planta real d
 | `arnes/BITACORA.md` | Instrucciones recibidas, decisiones y cronología |
 | `agente/control_tclab.m` | Identificación, análisis, diseño, ensayos y figuras |
 | `agente/conexion_tclab.m` | Acceso al hardware, o a una planta simulada |
+| `Informe/` | Informe en PDF y sus fuentes en LaTeX |
 | `agente/datos/` | Mediciones en CSV y resumen en JSON |
 
 Las guías del curso y las notas de clase del profesor Rivadeneira no se incluyen, porque son material de sus autores.

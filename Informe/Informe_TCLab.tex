@@ -7,6 +7,7 @@
 \usepackage[round]{natbib}
 \usepackage[colorlinks=true,allcolors=blue]{hyperref}
 \graphicspath{{../agente/figuras/}}
+\AtBeginDocument{\chardef\%=37 } % babel redefine \% y falla en modo matemático
 \newcommand{\gC}{\,^\circ\mathrm{C}}
 \newcommand{\fig}[4]{\begin{figure}[H]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\label{#4}\end{figure}}
 
@@ -18,7 +19,7 @@
 \maketitle
 
 \begin{abstract}
-@@RESUMEN@@
+Un agente de IA identificó, diseñó y probó en un TCLab real el control de la temperatura de un transistor, a partir de un modelo térmico de tres estados y un observador de Luenberger. Con cinco parámetros ajustados, el modelo predijo un ensayo nuevo con un error (RMSE) de 0.41$\gC$. Se compararon en la planta un controlador prealimentado y uno con acción integral, bajo el mismo protocolo. Se eligió el integral: ante una perturbación de $-5\,\%$ en la potencia dejó un error medio de $-0.05\gC$, frente a $0.63\gC$ del prealimentado. Con un ventilador cercano la potencia llegó a su tope de 50\,\% y la referencia no se pudo sostener, pero al retirarlo $T_1$ volvió a quedar a menos de $0.5\gC$ en 70 a 74 s.
 \end{abstract}
 
 \section{Objetivo y alcance}
@@ -63,7 +64,7 @@ $u=15\,\%$, 750 s & validación & 2.09 & 0.96\\
 \textbf{Escalones 30--10--35--20 \%, 780 s} & \textbf{validación} & \textbf{4.41} & \textbf{0.41}\\\bottomrule
 \end{tabular}\end{table}
 
-El penúltimo tramo de control previo se usa solo hasta los 790 s, porque después $T_1$ cae 11$\gC$ con $u$ casi constante, algo que el modelo no puede explicar: pudo ser una perturbación externa o una falla de alimentación. El criterio fijado antes del ensayo nuevo era un RMSE menor de 1$\gC$ sin reajustar; se obtuvo 0.41$\gC$ (figura~\ref{fig:escalones}), así que el modelo se conservó.
+El sexto ensayo del cuadro se usa solo hasta los 790 s, porque después $T_1$ cae 11$\gC$ con $u$ casi constante, algo que el modelo no puede explicar: pudo ser una perturbación externa o una falla de alimentación. El criterio fijado antes del ensayo nuevo era un RMSE menor de 1$\gC$ sin reajustar; se obtuvo 0.41$\gC$ (figura~\ref{fig:escalones}), así que el modelo se conservó.
 
 \fig{identificacion}{1}{Modelo contra mediciones en los ocho ensayos del cuadro~\ref{tab:rmse}.}{fig:ident}
 \fig{escalones}{.9}{Ensayo de escalones en la planta. El modelo ajustado no vio estos datos.}{fig:escalones}
@@ -147,11 +148,53 @@ Ambos controladores siguieron el mismo protocolo, partiendo de la planta fría: 
 \fig{protocolo_int_estados}{.9}{Integral: estados estimados en la planta.}{fig:inte}
 
 \subsection{Comparación y elección}
-@@COMPARACION@@
+\begin{table}[H]\centering
+\caption{Métricas medidas en la planta. El error es $r-T_1$.}\label{tab:comp}
+\begin{tabular}{lcc}\toprule
+Métrica & Prealimentado & Integral\\\midrule
+Error medio a $+5\gC$ ($^\circ$C) & $-0.18$ & $\mathbf{0.03}$\\
+Error medio a $+2\gC$ ($^\circ$C) & $-0.29$ & $\mathbf{-0.01}$\\
+Error medio tras la perturbación ($^\circ$C) & 0.63 & $\mathbf{-0.05}$\\
+IAE tras la perturbación ($^\circ$C\,s) & 127.3 & \textbf{37.7}\\
+IAE de todo el control ($^\circ$C\,s) & 627.0 & \textbf{526.4}\\
+Sobrepaso máximo ($^\circ$C) & 0.32 & \textbf{0.17}\\
+Potencia máxima en el control (\%) & 46.0 & \textbf{40.0}\\
+Tiempo para quedar a $\pm0.5\gC$ (s) & \textbf{106} & 117\\
+Variación de $u$ entre muestras (\%) & \textbf{0.08} & 0.46\\
+RMSE entre medido y simulado ($^\circ$C) & 0.24 & 0.13\\\bottomrule
+\end{tabular}\end{table}
+
+\textbf{Se elige el integral.} Corrige la perturbación, que el prealimentado deja sin compensar, y cumple los criterios fijados antes del ensayo: error menor de 0.5$\gC$, sobrepaso menor de 2$\gC$ y $u\le50\,\%$. A cambio, tarda 11 s más en asentarse, mueve más la potencia y tiene menos margen de fase. Hubo un solo ensayo por controlador, así que las diferencias pequeñas no son concluyentes; la de la perturbación sí es clara.
+
+El observador siguió a $T_1$ con un RMSE de 0.09 y 0.10$\gC$. $T_Q$ y $T_H$ no se miden, por lo que sus estimaciones no se pudieron contrastar.
 \fig{control_real}{.95}{Los dos controladores en la planta real.}{fig:comp}
 
 \section{Perturbación real con ventilador}
-@@VENTILADOR@@
+Con el integral en marcha y la referencia fija en el equilibrio ($46.4\gC$), la persona aplicó dos ráfagas con un ventilador portátil de 3 W, con batería de 3.7 V y 400 mAh y tres velocidades (baja, media y alta). Su etiqueta no indica las rpm:
+\begin{itemize}
+\item \textbf{Ráfaga 1:} velocidad baja, en vertical a unos 25 cm, con las hélices paralelas a la placa y el aire directo sobre la cabeza del transistor.
+\item \textbf{Ráfaga 2:} velocidad alta, desde un costado a unos 45 cm (43 cm según la regla de la foto), con unos $30^\circ$ de inclinación respecto al transistor.
+\end{itemize}
+
+\fig{ventilador}{.95}{Perturbación real con ventilador (medido).}{fig:vent}
+
+\begin{table}[H]\centering
+\caption{Respuesta medida a las dos ráfagas. Los tiempos se cuentan desde que se retira el ventilador.}\label{tab:vent}
+\begin{tabular}{lcc}\toprule
+ & Ráfaga 1 & Ráfaga 2\\\midrule
+Duración aproximada (s) & 169 & 192\\
+Caída máxima de $T_1$ ($^\circ$C) & 7.8 & 6.7\\
+Tiempo con $u$ en el tope de 50\,\% & 96\,\% & 95\,\%\\
+Regreso a menos de 0.5$\gC$ de la referencia (s) & 51 & 35\\
+Sobrepaso ($^\circ$C) & 0.53 & 0.66\\
+Asentado a $\pm0.5\gC$ (s) & 74 & 70\\\bottomrule
+\end{tabular}\end{table}
+
+Las dos ráfagas sacaron más calor del que el calentador puede dar con 50\,\%. Con la potencia saturada, ningún controlador que respete ese tope habría sostenido la referencia. Por eso el criterio previsto, volver a $\pm1\gC$ con el ventilador encendido, \textbf{no se pudo evaluar}: solo aplicaba sin saturación. Lo que sí quedó demostrado es la recuperación: aunque la potencia estuvo unos tres minutos en el tope, el anti-windup evitó un sobrepaso grande. Un minuto después de asentarse, el error medio era de 0.09$\gC$.
+
+\fig{ventilador_int_estados}{.9}{Estados estimados durante la prueba con ventilador.}{fig:vente}
+
+La prueba mostró además un límite del observador. El modelo no incluye el ventilador, así que durante las ráfagas las estimaciones dejan de ser físicas: $T_H$ llegó a valores bajo cero (figura~\ref{fig:vente}). También puede ocurrir que el transistor esté más caliente de lo que indica el sensor enfriado, razón por la que no se elevó el tope de potencia.
 
 \section{Cómo se hizo}
 \subsection{Arnés}
@@ -160,18 +203,54 @@ El agente fue Claude Code, conectado a MATLAB R2026b \citep{mathworks_mcp}. Trab
 Las protecciones limitan $u$ a 50\,\% y apagan el calentador si $T_1$ llega a 70$\gC$, si la lectura no es plausible, si la planta no responde o si se pierde el enlace. Se prueban sin hardware con siete casos de falla o uso normal.
 
 \subsection{Cómo guió la persona}
-@@GUIA@@
+Nicolás Busch no diseñó los controladores ni escribió el código del agente. Definió el objetivo, corrigió el rumbo y operó el equipo:
+\begin{itemize}\setlength\itemsep{2pt}
+\item \textbf{Encargo.} Que el agente controlara el TCLab por sí mismo con el modelo de tres estados, con libertad total dentro de las guías. Pidió empezar por el arnés, dejar clara la autoría y hacer un trabajo que cualquiera pudiera repetir desde GitHub. Un trabajo previo con GitHub Copilot, centrado en el modelo de un estado, no lo había convencido; se conservaron sus mediciones.
+\item \textbf{Método.} Recordó que el modelo es linealizado y que había que llevar la planta al equilibrio antes de probar referencias y perturbaciones. No aceptó quedarse en simulación, pidió pocos archivos de código y fijó la robustez como meta principal, con un análisis teórico previo apoyado en las notas de Rivadeneira.
+\item \textbf{Operación.} Conectó la planta, la enfrió con el ventilador antes de cada ensayo de control y aplicó las ráfagas de la prueba final, cuyo montaje e intensidad decidió.
+\item \textbf{Informe.} Pidió una sola columna, desarrollo secuencial, fuentes explícitas, métricas de autonomía y figuras de calidad que contrasten simulación y medición. Revisó la redacción de la bitácora y del plan, y decidió qué ensayos preliminares no se relatan.
+\end{itemize}
 
 \subsection{Métricas}
-@@METRICAS@@
+\begin{table}[H]\centering
+\caption{Métricas del proceso.}\label{tab:met}
+\begin{tabular}{ll}\toprule
+Inicio de la sesión & 18 de diciembre de 2026, 23:44\\
+Fin del último ensayo & 19 de diciembre de 2026, 02:40\\
+Tiempo total hasta ese momento & 2 h 56 min\\
+Ensayos de planta que sustentan el informe & 4, con 73 min de operación\\
+Mensajes escritos por la persona & 33\\
+Decisiones autónomas registradas & 14\\\bottomrule
+\end{tabular}\end{table}
+El tiempo total incluye enfriamientos y esperas. De los 33 mensajes, la mayoría coordinaba la operación; las instrucciones de fondo se concentraron en tres o cuatro.
 
 \subsection{Decisiones que no están en las guías}\label{sec:decisiones}
 \begin{enumerate}\setlength\itemsep{1pt}
-@@DECISIONES@@
+\item Ejecutar cada ensayo en un proceso aparte, con registro inmediato y archivo de paro.
+\item Apagar ante 70$\gC$, lectura no creíble, planta sin respuesta o pérdida del enlace.
+\item Operar alrededor de $u=20\,\%$.
+\item Calentar primero al 45\,\% para acercarse antes al equilibrio.
+\item Medir $T_{eq}$ en cada ensayo en lugar de calcularla.
+\item Restar 5\,\% a la potencia como perturbación, idéntica para ambos controladores.
+\item Elegir los cinco parámetros libres y penalizar que se alejen del valor de la guía.
+\item Separar los ensayos de ajuste y de validación, y recortar uno en 790 s.
+\item Usar $T_s=1$ s en lugar de 0.35 s.
+\item Corregir la ecuación del observador de la guía.
+\item Detener la integración cuando la potencia se satura.
+\item Exigir $M_s\le1.6$ y estabilidad en 500 plantas con parámetros variados $\pm25\,\%$.
+\item Descartar el primer integral por frágil.
+\item Elegir los polos del integral definitivo con un barrido sujeto a esa cota.
 \end{enumerate}
 
 \section{Conclusiones}
-@@CONCLUSIONES@@
+\begin{itemize}
+\item El modelo de tres estados, con cinco parámetros ajustados, representa bien la planta: predijo un ensayo nuevo con un RMSE de 0.41$\gC$, contra 4.41$\gC$ con los valores de la guía.
+\item El controlador integral con observador es el mejor de los dos. Corrige la perturbación de $-5\,\%$ en la potencia y su respuesta real difiere de la simulada en 0.13$\gC$.
+\item El análisis de robustez fue decisivo: descartó un integral que se veía bien en la simulación nominal, pero era inestable en 161 de 500 plantas.
+\item Frente al ventilador, el límite fue la potencia disponible, no la estabilidad. Queda pendiente probar una ráfaga más suave, que el 50\,\% sí pueda compensar.
+\item También queda pendiente repetir cada ensayo para medir su variabilidad, e incluir la perturbación en el observador para que sus estimaciones sigan siendo válidas.
+\item El agente hizo el análisis, el diseño, el código y la evaluación. La persona fue indispensable para fijar el método, operar el equipo y perturbar la planta.
+\end{itemize}
 
 \section*{Reproducción}
 Código, datos e instrucciones: \url{https://github.com/NicolasBusch23/tclab-agente-ia}.

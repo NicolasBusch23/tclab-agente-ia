@@ -73,4 +73,15 @@ El modelo resultó controlable y observable. El análisis de robustez llevó a d
 **Se eligió el integral.** Ante la misma perturbación acumuló un error (IAE) de 37.7 °C·s, frente a 127.3 °C·s del prealimentado. A cambio, mueve más la potencia y tarda 11 s más en asentarse.
 
 ### Perturbación con ventilador
-En curso.
+Con el integral en marcha, Nicolás aplicó dos ráfagas con un ventilador portátil de 3 W y tres velocidades (batería de 3.7 V y 400 mAh; la etiqueta no indica las rpm). En la primera lo puso en velocidad baja y en vertical, a unos 25 cm, con las hélices paralelas a la placa y el aire directo sobre la cabeza del transistor. En la segunda lo puso en velocidad alta y desde un costado, a unos 45 cm (43 cm según la regla de la foto), con unos 30° de inclinación respecto al transistor.
+
+Las dos ráfagas sacaron más calor del que el calentador puede dar con el tope de 50 %. La potencia se saturó y T1 cayó hasta 7.8 °C en la primera y 6.7 °C en la segunda. Nicolás preguntó por qué no se podía pasar del 50 %: es el límite que fija la guía para no dañar la planta, y se mantuvo.
+
+Al retirar el ventilador, T1 volvió a menos de 0.5 °C de la referencia en 51 y 35 s, y quedó asentada en 74 y 70 s, con un sobrepaso máximo de 0.66 °C.
+
+El criterio de la fase F7 **no se pudo evaluar**, porque solo aplicaba si la potencia no llegaba al tope. Quedan demostradas la recuperación y la acción del anti-windup, pero falta probar una ráfaga más suave, que el controlador sí pueda compensar.
+
+También apareció un límite del observador: como el modelo no incluye el ventilador, las estimaciones de las temperaturas no medidas dejan de ser válidas durante las ráfagas.
+
+### Informe
+El informe quedó escrito con los resultados medidos y su contraste con la simulación. La sesión sumaba 2 h 56 min al terminar el último ensayo.
