@@ -1,0 +1,186 @@
+\documentclass[11pt,a4paper,onecolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs,float}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[round]{natbib}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\graphicspath{{../agente/figuras/}}
+\newcommand{\gC}{\,^\circ\mathrm{C}}
+\newcommand{\fig}[4]{\begin{figure}[H]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\label{#4}\end{figure}}
+
+\title{Control robusto de un TCLab con un modelo de tres estados,\\ diseñado y probado por un agente de IA}
+\author{Agente: Claude Code (Anthropic)\\ Guía y montaje: Nicolás Busch\\[2pt] \small Universidad Nacional de Colombia}
+\date{19 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+@@RESUMEN@@
+\end{abstract}
+
+\section{Objetivo y alcance}
+Controlar la temperatura $T_1$ del transistor 1 de un TCLab real a partir de su modelo térmico de tres variables de estado, con un observador de Luenberger y dos controladores digitales, y elegir el mejor con mediciones. El experimento busca además ver qué tan capaz es un agente de IA de hacerlo por su cuenta. La guía del curso \citep{guia_tclab} es la norma; las decisiones que no salen de ella están en la sección~\ref{sec:decisiones}.
+
+Solo se usa el transistor 1, porque el sensor 2 está dañado. En todo el texto, \emph{simulado} y \emph{medido} se distinguen de forma explícita.
+
+\section{Planta y modelo de tres estados}
+El TCLab calienta un transistor con una señal PWM y mide su temperatura con un sensor LM35 adherido a él \citep{montoya2022,apmonitor}. El modelo se toma de la Parte 4 de la guía \citep{guia_tclab}, que coincide con la diapositiva 12 de \citet{montoya2022}. Son balances de energía para el transistor ($T_Q$), el sensor ($T_S$) y el disipador ($T_H$), sin radiación:
+\begin{align}
+C_p m_Q \dot T_Q &= K_{QHS}(T_H-T_Q)+K_{QS}(T_S-T_Q)+K_{QA}(T_a-T_Q)+K_u u, \label{eq:q}\\
+C_p m_S \dot T_S &= K_{QS}(T_Q-T_S)+K_{AS}(T_a-T_S), \label{eq:s}\\
+C_H m_H \dot T_H &= K_{QHS}(T_Q-T_H)+K_{AHS}(T_a-T_H). \label{eq:h}
+\end{align}
+La guía escribe $T_{HS}$ y $K_{SA}$ en algunos términos; se interpretan como $T_H$ y $K_{AS}$. La entrada $u$ es el ciclo de dureza en porcentaje y la salida es $T_1=T_S$.
+
+\section{Identificación y validación del modelo}
+La guía permite ajustar hasta cinco parámetros. Se eligieron $K_u$, $K_{QHS}$, $K_{QA}$, $K_{AHS}$ y $m_H$. El ajuste minimiza el error cuadrático con una penalización por alejarse del valor nominal, y usa solo tres ensayos del 16 de diciembre, medidos en una etapa previa del proyecto (cuadro~\ref{tab:param}).
+
+\begin{table}[H]\centering
+\caption{Parámetros ajustados. Los demás conservan el valor de la guía.}\label{tab:param}
+\begin{tabular}{lccc}\toprule
+Parámetro & Guía & Ajustado & Factor\\\midrule
+$K_u$ (W/\%) & 0.0530 & 0.0247 & 0.466\\
+$K_{QHS}$ (W/K) & 0.0280 & 0.0116 & 0.415\\
+$K_{QA}$ (W/K) & 0.0160 & 0.0070 & 0.439\\
+$K_{AHS}$ (W/K) & 0.0714 & 0.0655 & 0.918\\
+$m_H$ (kg) & $6.00\times10^{-3}$ & $5.18\times10^{-3}$ & 0.863\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[H]\centering
+\caption{Error del modelo frente a mediciones (RMSE, en $^\circ$C).}\label{tab:rmse}
+\begin{tabular}{llcc}\toprule
+Ensayo medido & Uso & Valores de la guía & Modelo ajustado\\\midrule
+$u=10\,\%$, 600 s & ajuste & 2.54 & 0.55\\
+$u=15\,\%$, 600 s & ajuste & 2.62 & 0.54\\
+$u=15\,\%$, 1764 s & ajuste & 2.51 & 0.35\\
+$u=20\,\%$, 300 s & validación & 4.11 & 0.33\\
+$u=15\,\%$, 450 s & validación & 2.93 & 0.34\\
+$u=15\,\%$ y control, hasta 790 s & validación & 2.32 & 0.79\\
+$u=15\,\%$, 750 s & validación & 2.09 & 0.96\\
+\textbf{Escalones 30--10--35--20 \%, 780 s} & \textbf{validación} & \textbf{4.41} & \textbf{0.41}\\\bottomrule
+\end{tabular}\end{table}
+
+El penúltimo tramo de control previo se usa solo hasta los 790 s, porque después $T_1$ cae 11$\gC$ con $u$ casi constante, algo que el modelo no puede explicar: pudo ser una perturbación externa o una falla de alimentación. El criterio fijado antes del ensayo nuevo era un RMSE menor de 1$\gC$ sin reajustar; se obtuvo 0.41$\gC$ (figura~\ref{fig:escalones}), así que el modelo se conservó.
+
+\fig{identificacion}{1}{Modelo contra mediciones en los ocho ensayos del cuadro~\ref{tab:rmse}.}{fig:ident}
+\fig{escalones}{.9}{Ensayo de escalones en la planta. El modelo ajustado no vio estos datos.}{fig:escalones}
+
+\subsection{Intentos fallidos}
+Los tres primeros ensayos del agente no calentaron la planta: con 30\,\% durante más de 80 s, $T_1$ subió menos de 1$\gC$ (figura~\ref{fig:intentos}). El LED sí encendía. El primero lo cortó la protección por falta de respuesta térmica; el segundo, la de lectura no plausible, durante una reconexión; el tercero terminó por pérdida del enlace USB. En los tres se confirmó el apagado. La causa fue una conexión física deficiente, que la persona corrigió.
+
+\fig{intentos}{.8}{Primeros 100 s de cada intento medido.}{fig:intentos}
+
+\section{Análisis teórico}
+\subsection{Equilibrio y linealización}
+Se opera con $u_{eq}=20\,\%$, que deja margen hacia 0 y hacia el tope de 50\,\%. El equilibrio cumple $A\bar x+Bu_{eq}=0$. Con $x=[T_Q\ T_S\ T_H]^\top$ y desviaciones respecto al equilibrio,
+\begin{equation}
+\Delta\dot x=A\Delta x+B\Delta u,\qquad \Delta y=C\Delta x .
+\end{equation}
+Las ecuaciones \eqref{eq:q}--\eqref{eq:h} ya son lineales en $x$, $u$ y $T_a$, de modo que la expansión de Taylor \citep[sec.~1.5]{rivadeneira2026} es exacta para este modelo:
+\begin{equation}
+A=\begin{bmatrix}-0.00979&0.00477&0.00313\\0.04047&-0.05318&0\\0.00255&0&-0.01694\end{bmatrix},\quad
+B=\begin{bmatrix}0.00666\\0\\0\end{bmatrix},\quad C=\begin{bmatrix}0&1&0\end{bmatrix}.
+\end{equation}
+El equilibrio predicho está 23.4, 17.8 y 3.5$\gC$ sobre el ambiente para $T_Q$, $T_S$ y $T_H$. La planta no es exactamente lineal y el ambiente cambia, así que en cada ensayo se mide $T_{eq}$ en lugar de usar la calculada.
+
+\subsection{Estabilidad}
+Las constantes de tiempo son 17.5, 57.0 y 195.9 s. Todos los valores propios de $A$ son reales y negativos, por lo que el equilibrio es asintóticamente estable \citep[cap.~3]{rivadeneira2026}. La ganancia estática es 0.89$\gC$/\%.
+
+\subsection{Discretización y período de muestreo}
+Con retenedor de orden cero \citep[sec.~2.5.1]{rivadeneira2026}, $A_D=e^{AT_s}$ y $B_D=\int_0^{T_s}e^{A\tau}B\,d\tau$:
+\begin{equation}
+A_D=\begin{bmatrix}0.99035&0.00462&0.00309\\0.03922&0.94830&0.00006\\0.00252&0.00001&0.98321\end{bmatrix},\quad
+B_D=\begin{bmatrix}6.632\times10^{-3}\\1.320\times10^{-4}\\8.425\times10^{-6}\end{bmatrix}.
+\end{equation}
+La guía sugiere 0.35 s. Se usó $T_s=1$ s porque cumple las dos reglas de \citet[sec.~2.5.2]{rivadeneira2026}: es la décima parte de la constante de tiempo más rápida en lazo cerrado (10 s, la del observador) y más del doble del ciclo de cómputo medido (0.37 s). Con 0.35 s, ese ciclo no cabría.
+
+\subsection{Controlabilidad y observabilidad}
+Las matrices
+\begin{equation}
+\mathcal C=\begin{bmatrix}B_D&A_DB_D&A_D^2B_D\end{bmatrix},\qquad
+\mathcal O=\begin{bmatrix}C^\top&(CA_D)^\top&(CA_D^2)^\top\end{bmatrix}^\top
+\end{equation}
+tienen rango 3. El par $(A_D,B_D)$ es controlable y $(A_D,C)$ es observable (teoremas 11 y 13 de \citealp{rivadeneira2026}): se pueden asignar los polos y estimar $T_Q$ y $T_H$ midiendo solo $T_S$. Sus números de condición, $4.7\times10^4$ y $3.2\times10^4$, advierten que no conviene exigir polos muy rápidos. El sistema aumentado con el integrador también es controlable (rango 4).
+
+\section{Diseño}
+\subsection{Observador de Luenberger}
+\begin{equation}
+\Delta\hat x(k+1)=A_D\Delta\hat x(k)+B_D\Delta u(k)+L\bigl(\Delta y(k)-C\Delta\hat x(k)\bigr).
+\end{equation}
+Es la versión discreta de la ecuación (5.53) de \citet{rivadeneira2026}. La guía escribe $(A_D-LC_D)\Delta\hat x+\dots+L(y-\hat y)$, que resta $LC_D\Delta\hat x$ dos veces; se tomó como errata. Con constantes de tiempo de 20, 15 y 10 s y por dualidad, $L=[0.231\ \ 0.130\ \ 1.000]^\top$. Por el principio de separación \citep[sec.~5.3]{rivadeneira2026}, los polos del controlador y del observador se eligen por separado.
+
+\subsection{Controlador 1: prealimentación y realimentación}
+\begin{equation}
+\Delta u(k)=p\,r_L(k)-K\Delta\hat x(k),\qquad p=\frac{1}{C\,(I-A_D+B_DK)^{-1}B_D}.
+\end{equation}
+Con constantes de tiempo deseadas de 60, 45 y 15 s: $K=[3.764\ {-0.803}\ \ 0.351]$ y $p=5.336$. El valor de $p$ anula el error estacionario solo si el modelo es exacto y no hay perturbaciones.
+
+\subsection{Controlador 2: acción integral}
+\begin{equation}
+\Delta u(k)=-K_i\Delta\hat x(k)-K_a x_a(k),\qquad x_a(k+1)=x_a(k)+r_L(k)-\Delta y(k).
+\end{equation}
+Es el esquema del punto 12 de la guía y de la sección 5.1.2 de \citet{rivadeneira2026}. Mientras el lazo sea estable y $u$ no se sature, lleva a cero el error ante referencias y perturbaciones constantes. La integración se detiene si $u$ se satura y seguir integrando empeoraría la saturación.
+
+\subsection{Robustez}
+El primer diseño integral (40, 30, 20 y 12 s) seguía bien la referencia en simulación nominal, pero era frágil (cuadro~\ref{tab:rob}). Se descartó antes de llegar a la planta. Se barrieron los polos con la cota $M_s=\max_\omega|S(e^{j\omega T_s})|\le1.6$ y se eligió 57.5, 30, 18 y 12 s: $K_i=[15.738\ \ 11.529\ {-1.233}]$ y $K_a=-0.556$. Los márgenes se calculan a la entrada de la planta, con el observador incluido, y el Monte Carlo varía a la vez los once parámetros en $\pm25\,\%$.
+
+\begin{table}[H]\centering
+\caption{Robustez calculada con el modelo.}\label{tab:rob}
+\begin{tabular}{lcccc}\toprule
+Diseño & Margen de ganancia & Margen de fase & $M_s$ & Plantas estables\\\midrule
+Prealimentado & 9.5 & $86.9^\circ$ & 1.23 & 500/500\\
+Integral descartado & 1.23 & $20.6^\circ$ & 5.31 & 339/500\\
+Integral elegido & 4.72 & $48.1^\circ$ & 1.55 & 500/500\\\bottomrule
+\end{tabular}\end{table}
+
+\fig{sensibilidad}{.8}{Sensibilidad de los tres diseños (calculada).}{fig:sens}
+
+\section{Ensayos en la planta real}
+Ambos controladores siguieron el mismo protocolo, partiendo de la planta fría: calentar con 45\,\%, mantener 20\,\% hasta que la pendiente de $T_1$ sea menor de 0.003$\gC$/s en 120 s, medir $T_{eq}$ y cerrar el lazo. Desde ahí, la referencia sube 5$\gC$ a los 30 s y pasa a $+2\gC$ a los 300 s. A los 540 s se resta 5\,\% a la potencia sin que el controlador lo sepa. Las métricas promedian los últimos 60 s de cada tramo.
+
+\subsection{Prealimentado}
+\fig{protocolo_ff_completo}{.9}{Prealimentado: ensayo medido completo, con el calentamiento y el equilibrio.}{fig:ffc}
+\fig{contraste_ff}{.9}{Prealimentado: medido contra simulado.}{fig:ff}
+\fig{protocolo_ff_estados}{.9}{Prealimentado: estados estimados en la planta. Solo $T_S$ se mide.}{fig:ffe}
+
+\subsection{Integral}
+\fig{protocolo_int_completo}{.9}{Integral: ensayo medido completo.}{fig:intc}
+\fig{contraste_int}{.9}{Integral: medido contra simulado.}{fig:int}
+\fig{protocolo_int_estados}{.9}{Integral: estados estimados en la planta.}{fig:inte}
+
+\subsection{Comparación y elección}
+@@COMPARACION@@
+\fig{control_real}{.95}{Los dos controladores en la planta real.}{fig:comp}
+
+\section{Perturbación real con ventilador}
+@@VENTILADOR@@
+
+\section{Cómo se hizo}
+\subsection{Arnés}
+El agente fue Claude Code, conectado a MATLAB R2026b \citep{mathworks_mcp}. Trabajó bajo un arnés propio: \texttt{CLAUDE.md} (objetivo, seguridad y método), \texttt{arnes/PLAN.md} (fases con criterios fijados antes de cada ensayo) y \texttt{arnes/BITACORA.md} (cronología). Todo el análisis está en \texttt{agente/control\_tclab.m} y el acceso al hardware en \texttt{agente/conexion\_tclab.m}.
+
+Las protecciones limitan $u$ a 50\,\% y apagan el calentador si $T_1$ llega a 70$\gC$, si la lectura no es plausible, si la planta no responde o si se pierde el enlace. Se prueban sin hardware con siete casos de falla o uso normal.
+
+\subsection{Cómo guió la persona}
+@@GUIA@@
+
+\subsection{Métricas}
+@@METRICAS@@
+
+\subsection{Decisiones que no están en las guías}\label{sec:decisiones}
+\begin{enumerate}\setlength\itemsep{1pt}
+@@DECISIONES@@
+\end{enumerate}
+
+\section{Conclusiones}
+@@CONCLUSIONES@@
+
+\section*{Reproducción}
+Código, datos e instrucciones: \url{https://github.com/NicolasBusch23/tclab-agente-ia}.
+
+\bibliographystyle{plainnat}
+\bibliography{referencias}
+\end{document}

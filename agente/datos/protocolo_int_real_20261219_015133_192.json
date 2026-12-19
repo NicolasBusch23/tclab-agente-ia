@@ -1,0 +1,14 @@
+{
+  "nombre": "protocolo_int",
+  "modo": "real",
+  "Ts": 1,
+  "inicio": "2026-12-19T01:51:33",
+  "fin": "2026-12-19T02:10:56",
+  "T1inicial": 26.783968719452584,
+  "muestras": 1162,
+  "T1max": 51.31964809384165,
+  "estado": "completo",
+  "detalle": "",
+  "apagadoConfirmado": true,
+  "csv": "C:\\Users\\USUARIO\\Desktop\\1. Universidad\\1. UNAL - Ingeniería de Control\\1. Semestres\\8. Octavo Semestre\\1. Control Análisis en Variables de Estado\\2. Laboratorios\\TCLab - Agente de IA\\agente\\datos\\protocolo_int_real_20261219_015133_192.csv"
+}

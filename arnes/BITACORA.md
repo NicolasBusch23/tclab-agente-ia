@@ -90,3 +90,6 @@ Nicolás intervino con nueve mensajes escritos hasta las 00:25 del 19 de diciemb
 | 01:17 | **F2 superada.** El modelo, ajustado solo con datos del 16 de diciembre, predice el ensayo nuevo con RMSE de 0.41 °C (nominal: 4.41 °C). No se reajusta. Error propio corregido: un NaN en la primera muestra habría pasado el criterio sin avisar |
 | 01:23 | La persona enfrió la planta con el ventilador: T1 = 27.97 °C |
 | 01:24–01:43 | **F4 superada.** Primer control real (prealimentado), ensayo completo de 1178 s. Error medio: −0.18 °C a +5 °C, −0.29 °C a +2 °C y 0.63 °C tras la perturbación, que no corrige por no tener acción integral |
+| 01:51 | La persona enfrió la planta: T1 = 26.61 °C |
+| 01:51–02:10 | **F5 superada.** Integral en la planta: errores medios de 0.03 °C a +5 °C, −0.01 °C a +2 °C y −0.05 °C tras la perturbación; sobrepaso de 0.17 °C; u máx. de 40 % en el control |
+| 02:11 | **F6: se elige el integral.** Ante la misma perturbación, su IAE es 37.7 °C·s contra 127.3 °C·s del prealimentado. A cambio, mueve más la potencia (0.46 % contra 0.08 % entre muestras) y tarda 11 s más en asentarse |
