@@ -6,6 +6,13 @@
 \usepackage[section]{placeins}
 \usepackage{caption}\captionsetup[table]{skip=6pt}
 \usepackage[margin=2.4cm]{geometry}
+\usepackage{tikz}
+\newcommand{\foto}[1]{\begin{tikzpicture}
+\node[inner sep=0pt,outer sep=0pt] (f) {\phantom{\includegraphics[width=.985\linewidth]{#1}}};
+\begin{scope}\clip[rounded corners=6pt] (f.south west) rectangle (f.north east);
+\node[inner sep=0pt] at (f.center) {\includegraphics[width=.985\linewidth]{#1}};\end{scope}
+\draw[rounded corners=6pt,line width=1.2pt,color=blue!35!black] (f.south west) rectangle (f.north east);
+\end{tikzpicture}}
 \usepackage[round]{natbib}
 \usepackage[colorlinks=true,allcolors=blue]{hyperref}
 \graphicspath{{../agente/figuras/}}
@@ -185,8 +192,8 @@ Con el integral en marcha y la referencia fija en el equilibrio ($46.4\gC$), la 
 La figura~\ref{fig:fotos} muestra ambos montajes y la figura~\ref{fig:vent}, la respuesta.
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{.345\linewidth}\centering\includegraphics[width=\linewidth]{foto_ventilador_25cm}\\[3pt]\small (a) Ráfaga 1: 25 cm, en vertical\end{minipage}\hfill
-\begin{minipage}[t]{.613\linewidth}\centering\includegraphics[width=\linewidth]{foto_ventilador_45cm}\\[3pt]\small (b) Ráfaga 2: 45 cm, inclinado unos $30^\circ$\end{minipage}
+\begin{minipage}[t]{.345\linewidth}\centering\foto{foto_ventilador_25cm}\\[3pt]\small (a) Ráfaga 1: 25 cm, en vertical\end{minipage}\hfill
+\begin{minipage}[t]{.613\linewidth}\centering\foto{foto_ventilador_45cm}\\[3pt]\small (b) Ráfaga 2: 45 cm, inclinado unos $30^\circ$\end{minipage}
 \caption{Montaje de las perturbaciones. La regla marca la distancia del ventilador a la placa. Fotos de Nicolás Busch; se difuminó la pantalla del fondo.}\label{fig:fotos}
 \end{figure}
 
