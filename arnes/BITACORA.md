@@ -82,3 +82,6 @@ Nicolás intervino con nueve mensajes escritos hasta las 00:25 del 19 de diciemb
 | 00:25 | Ensayo abortado por la protección: 100 s a 30 % y T1 subió solo 0.4 °C (lo esperado eran varios grados) |
 | 00:46 | Repetición: misma falta de respuesta. Se corta a los 91 s por un salto de la lectura a 50.3 °C, mientras la persona reconectaba la planta |
 | 00:48 | Tercer intento tras reconectar: T1 sigue sin responder. Las órdenes al pin D3 son idénticas a las del código que sí calentó el 16 de diciembre, así que se sospecha de la alimentación de 12 V o del contacto entre sensor y transistor |
+| 00:51 | El tercer intento termina a los 86 s por pérdida de la conexión USB; apagado confirmado tras reconectar |
+| 00:59 | La persona corrige la conexión física y la prueba por su cuenta: la planta calienta. COM5 sigue ocupado por su sesión de MATLAB |
+| 01:03 | Puerto libre, T1 = 29.34 °C. Empieza el ensayo de escalones; T1 sube 5.9 °C en 64 s |
