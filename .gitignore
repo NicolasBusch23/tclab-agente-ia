@@ -35,3 +35,4 @@ desktop.ini
 /PARAR
 /agente/datos/*_simulada_*
 /Informe/*.log
+/agente/figuras/perturbacion_*.jpeg
