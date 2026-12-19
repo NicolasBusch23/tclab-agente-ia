@@ -22,7 +22,7 @@
 \newcommand{\fig}[4]{\begin{figure}[!htbp]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\label{#4}\end{figure}}
 
 \title{Control robusto de un TCLab con un modelo de tres estados,\\ diseñado y probado por un agente de IA}
-\author{Agente: Claude Code (Anthropic)\\ Guía y montaje: Nicolás Busch\\[2pt] \small Universidad Nacional de Colombia}
+\author{Agente: Claude Code (Anthropic)\\ Guía y montaje: Nicolás Buenaventura Schlesinger\\[2pt] \small Universidad Nacional de Colombia}
 \date{19 de diciembre de 2026}
 
 \begin{document}
@@ -229,7 +229,7 @@ El agente fue Claude Code, conectado a MATLAB R2026b \citep{mathworks_mcp}. Trab
 Las protecciones limitan $u$ a 50\,\% y apagan el calentador si $T_1$ llega a 70$\gC$, si la lectura no es plausible, si la planta no responde o si se pierde el enlace. El tope solo sube a 70\,\% en el escenario de la sección~\ref{sec:setenta}. Se prueban sin hardware con siete casos de falla o uso normal.
 
 \subsection{Cómo guió la persona}
-Nicolás Busch no diseñó los controladores ni escribió el código del agente. Definió el objetivo, corrigió el rumbo y operó el equipo:
+Nicolás Buenaventura Schlesinger no diseñó los controladores ni escribió el código del agente. Definió el objetivo, corrigió el rumbo y operó el equipo:
 \begin{itemize}\setlength\itemsep{2pt}
 \item \textbf{Encargo.} Que el agente controlara el TCLab por sí mismo con el modelo de tres estados, con libertad total dentro de las guías. Pidió empezar por el arnés, dejar clara la autoría y hacer un trabajo que cualquiera pudiera repetir desde GitHub. Un trabajo previo con GitHub Copilot, centrado en el modelo de un estado, no lo había convencido; se conservaron sus mediciones.
 \item \textbf{Método.} Recordó que el modelo es linealizado y que había que llevar la planta al equilibrio antes de probar referencias y perturbaciones. No aceptó quedarse en simulación, pidió pocos archivos de código y fijó la robustez como meta principal, con un análisis teórico previo apoyado en las notas de Rivadeneira.
