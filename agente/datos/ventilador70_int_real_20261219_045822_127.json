@@ -1,0 +1,15 @@
+{
+  "nombre": "ventilador70_int",
+  "modo": "real",
+  "Ts": 1,
+  "inicio": "2026-12-19T04:58:22",
+  "fin": "2026-12-19T05:19:20",
+  "T1inicial": 27.712609970674478,
+  "uLimite": 70,
+  "muestras": 1257,
+  "T1max": 49.26686217008799,
+  "estado": "completo",
+  "detalle": "",
+  "apagadoConfirmado": true,
+  "csv": "C:\\Users\\USUARIO\\Desktop\\1. Universidad\\1. UNAL - Ingeniería de Control\\1. Semestres\\8. Octavo Semestre\\1. Control Análisis en Variables de Estado\\2. Laboratorios\\TCLab - Agente de IA\\agente\\datos\\ventilador70_int_real_20261219_045822_127.csv"
+}

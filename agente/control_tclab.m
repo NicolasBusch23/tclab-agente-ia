@@ -369,7 +369,7 @@ end
 function resultados()
 c = config();  fig = figure('Visible','off','Color','w','Position',[0 0 1000 1000]);
 tiledlayout(fig,3,1,'TileSpacing','compact');  ax = [nexttile nexttile nexttile];
-nombres = struct('ff','prealimentado','int','integral');  col = struct('ff','r','int','b');
+nombres = struct('ff','con ganancia de prealimentación','int','con acción integral');  col = struct('ff','r','int','b');
 for ctrl = ["ff" "int"]
     f = dir(fullfile(c.datos,"protocolo_"+ctrl+"_real_*.json"));  csv = "";
     for i = 1:numel(f)
@@ -401,7 +401,8 @@ end
 function figurasInforme()
 % Contrasta cada ensayo real con su simulacion. Guarda PDF vectorial.
 c = config();  d = load(fullfile(c.datos,'diseno.mat'));  m = d.m;
-nombre = struct('ff','Prealimentado','int','Integral');
+nombre = struct('ff','Retroalimentación de estados con ganancia de prealimentación', ...
+    'int','Retroalimentación de estados con acción integral');
 azul = [0 .35 .75];  rojo = [.85 .2 .1];  gris = [.55 .55 .55];
 
 % Ensayo de escalones: prediccion del modelo, sin reajuste
@@ -422,18 +423,18 @@ x.Ki = K(1:3);  x.Ka = K(4);  w = logspace(-4,log10(pi/m.Ts),600);
 fig = lienzo(7);  semilogx(w,sens(d,"ff",w),'Color',rojo,'LineWidth',1.3);  hold on
 semilogx(w,sens(d,"int",w),'Color',azul,'LineWidth',1.3);  semilogx(w,sens(x,"int",w),'--','Color',gris,'LineWidth',1.3);
 yline(1.6,':','cota 1.6');  xlabel('\omega (rad/s)');  ylabel('|S(e^{j\omega T_s})|');  grid on
-legend('prealimentado','integral elegido','integral descartado','Location','northwest');  guardar(fig,'sensibilidad');
+legend('con ganancia de prealimentación','con acción integral, elegido','con acción integral, descartado','Location','northwest');  guardar(fig,'sensibilidad');
 
 % Ensayos de control: medido contra simulado, y estados estimados
 for ctrl = ["ff" "int"]
-    for esc = ["protocolo" "ventilador"]
+    for esc = ["protocolo" "ventilador" "ventilador70"]
         f = ultimo(esc+"_"+ctrl+"_real_*");  if f == "", continue, end
         R = readtable(f);  t3 = find(R.fase == 3,1);
         fig = lienzo(12);  tl = tiledlayout(fig,3,1,'TileSpacing','compact');
         ax = nexttile(tl,[2 1]);  plot(R.t_s,R.T1_C,'Color',azul);  hold on
         yline(R.ref_C(t3),':');  xline(R.t_s(t3),'k--','inicio del control','LabelVerticalAlignment','bottom');
         plot(R.t_s,R.ref_C,'k--');  ylabel('T_1 (°C)');
-        ax(2) = nexttile(tl);  stairs(R.t_s,R.u_pct,'k');  ylabel('u (%)');  ylim([0 50]);  xlabel('t (s)');
+        ax(2) = nexttile(tl);  stairs(R.t_s,R.u_pct,'k');  ylabel('u (%)');  ylim([0 50+20*(esc == "ventilador70")]);  xlabel('t (s)');
         grid(ax,'on');  linkaxes(ax,'x');  guardar(fig,char(esc+"_"+ctrl+"_completo"));
         R = R(t3:end,:);  tc = R.t_s-R.t_s(1);  Teq = R.ref_C(1);
         if esc == "protocolo"
@@ -488,26 +489,35 @@ fig = figure('Visible','off','Color','w','Units','centimeters','Position',[0 0 1
 end
 
 function rafagas()
-% Prueba con ventilador. Inicio y fin de cada rafaga, en s desde el cierre del
+% Pruebas con ventilador. Inicio y fin de cada rafaga, en s desde el cierre del
 % lazo, leidos del cambio brusco de T1 y coherentes con los avisos de Nicolas.
-c = config();  f = ultimo("ventilador_int_real_*");  if f == "", return, end
-R = readtable(f);  R = R(R.fase == 3,:);  t = R.t_s-R.t_s(1);  e = R.T1_C-R.ref_C;
-raf = [124 293;476 668];  fin = [476 t(end)+1];  es = movmean(e,5);
-fig = lienzo(12);  tl = tiledlayout(fig,3,1,'TileSpacing','compact');
-ax = nexttile(tl,[2 1]);  plot(t,R.T1_C,'Color',[0 .35 .75],'LineWidth',1.2);  hold on
-plot(t,R.ref_C,'k--');  ylabel('T_1 (°C)');
-ax(2) = nexttile(tl);  stairs(t,R.u_pct,'k');  ylim([0 55]);  ylabel('u (%)');  xlabel('t desde el inicio del control (s)');
-for a = ax, for k = 1:2, xregion(a,raf(k,1),raf(k,2),'FaceColor',[.3 .7 .9]); end, grid(a,'on'); end
-legend(ax(1),'medido','referencia','ventilador encendido','Location','southeast');  linkaxes(ax,'x');
-guardar(fig,'ventilador');
-b = t < 120;  fprintf('Sin ventilador: error medio %.3f C, std %.3f C\n',mean(e(b)),std(e(b)));
-for k = 1:2
-    on = t >= raf(k,1) & t < raf(k,2);  off = t >= raf(k,2) & t < fin(k);  tf = t(off);  ef = es(off);
-    s = find(abs(ef) > 0.5,1,'last');  r = find(ef > -0.5,1);
-    fprintf('Rafaga %d: %d s, error min %.2f C, u=50 el %.0f %% del tiempo; regreso a -0.5 C en %.0f s, sobrepaso %.2f C, asentado a +-0.5 C en %.0f s\n', ...
-        k,diff(raf(k,:)),min(es(on)),100*mean(R.u_pct(on) >= 49.9),tf(r)-raf(k,2),max(ef),tf(s)+1-raf(k,2));
+% Para un ensayo nuevo, agregar una fila con su archivo y sus tiempos.
+c = config();
+E = {"ventilador",   50, "ventilador_int_real_20261219_021917_154",   [124 293;476 668]
+     "ventilador70", 70, "ventilador70_int_real_20261219_045822_127", [140 291;470 639]};
+for n = 1:size(E,1)
+    lim = E{n,2};  raf = E{n,4};  f = fullfile(c.datos,E{n,3}+".csv");
+    if ~isfile(f), continue, end
+    R = readtable(f);  R = R(R.fase == 3,:);  t = R.t_s-R.t_s(1);  e = R.T1_C-R.ref_C;
+    fin = [raf(2,1) t(end)+1];  es = movmean(e,5);
+    fig = lienzo(12);  tl = tiledlayout(fig,3,1,'TileSpacing','compact');
+    ax = nexttile(tl,[2 1]);  plot(t,R.T1_C,'Color',[0 .35 .75],'LineWidth',1.2);  hold on
+    plot(t,R.ref_C,'k--');  ylabel('T_1 (°C)');
+    ax(2) = nexttile(tl);  stairs(t,R.u_pct,'k');  hold on;  yline(lim,':');
+    ylim([0 1.1*lim]);  ylabel('u (%)');  xlabel('t desde el inicio del control (s)');
+    for a = ax, for k = 1:2, xregion(a,raf(k,1),raf(k,2),'FaceColor',[.3 .7 .9]); end, grid(a,'on'); end
+    legend(ax(1),'medido','referencia','ventilador encendido','Location','southeast');
+    linkaxes(ax,'x');  xlim(ax(1),[0 1050]);  guardar(fig,char(E{n,1}));
+    b = t < 120;  fprintf('%s, sin ventilador: error medio %.3f C, std %.3f C, Teq %.2f C\n',E{n,1},mean(e(b)),std(e(b)),R.ref_C(1));
+    for k = 1:2
+        on = t >= raf(k,1) & t < raf(k,2);  off = t >= raf(k,2) & t < fin(k);  tf = t(off);  ef = es(off);
+        ult = t >= raf(k,2)-60 & t < raf(k,2);
+        s = find(abs(ef) > 0.5,1,'last');  r = find(ef > -0.5,1);
+        fprintf('Rafaga %d: %d s, error min %.2f C, ultimos 60 s %.2f C con u=%.1f, en el tope %.0f %%; regreso %.0f s, sobrepaso %.2f C, asentado %.0f s\n', ...
+            k,diff(raf(k,:)),min(es(on)),mean(e(ult)),mean(R.u_pct(ult)),100*mean(R.u_pct(on) >= lim-.1),tf(r)-raf(k,2),max(ef),tf(s)+1-raf(k,2));
+    end
+    u = t > t(end)-60;  fprintf('Ultimos 60 s: error medio %.3f C; T_H estimada minima %.1f C\n',mean(e(u)),min(R.TH_est_C));
 end
-u = t > t(end)-60;  fprintf('Ultimos 60 s: error medio %.3f C\n',mean(e(u)));
 end
 
 %% ===== 8. Pruebas de seguridad, sin hardware =====

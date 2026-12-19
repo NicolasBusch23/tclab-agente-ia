@@ -86,7 +86,11 @@ También apareció un límite del observador: como el modelo no incluye el venti
 ### Prueba con tope de 70 %
 Nicolás propuso subir el tope de potencia al 70 % solo para una prueba con ráfagas fuertes. El agente agregó el escenario `ventilador70`, que rechaza cualquier límite mayor, y dejó el corte en 70 °C.
 
-El primer ensayo (02:51 a 03:12) terminó completo, pero en los datos no aparece ninguna ráfaga: T1 se mantuvo en la referencia y la potencia cerca del 20 % durante los 15 minutos. **No sirve para evaluar el criterio F7b**; solo muestra regulación sin perturbación. La prueba queda por repetir.
+El primer ensayo (02:51 a 03:12) terminó completo, pero en los datos no aparece ninguna ráfaga: T1 se mantuvo en la referencia y la potencia cerca del 20 % durante los 15 minutos. **No sirve para evaluar el criterio F7b**; solo muestra regulación sin perturbación. En ese momento quedó por repetir.
+
+Se repitió entre las 04:58 y las 05:19, con los mismos montajes y avisos en tiempo real. Frente al tope de 50 %, T1 cayó menos (5.6 y 4.2 °C, contra 7.8 y 6.7 °C) y regresó antes, pero el sobrepaso subió a 2.6 y 2.9 °C y quedó asentada en 82 y 103 s.
+
+La potencia volvió a saturarse, así que la primera parte del criterio F7b **no se pudo evaluar**. La segunda **se cumplió**: T1 quedó a ±0.5 °C en menos de 180 s, con un máximo de 49.3 °C. La predicción subestimó el enfriamiento y exageró el sobrepaso.
 
 ### Informe
-El informe quedó escrito con los resultados medidos y su contraste con la simulación. La sesión sumaba 2 h 56 min al terminar el último ensayo.
+El informe quedó escrito con los resultados medidos y su contraste con la simulación. La sesión sumaba 2 h 56 min al terminar el primer ensayo con ventilador, y 5 h 35 min al terminar el último.

@@ -1,7 +1,7 @@
 \documentclass[11pt,a4paper,onecolumn]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
 \usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs,float}
 \usepackage[section]{placeins}
 \usepackage{caption}\captionsetup[table]{skip=6pt}
@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Un agente de IA identificó, diseñó y probó en un TCLab real el control de la temperatura de un transistor, a partir de un modelo térmico de tres estados y un observador de Luenberger. Con cinco parámetros ajustados, el modelo predijo un ensayo nuevo con un error (RMSE) de 0.41$\gC$. Se compararon en la planta un controlador prealimentado y uno con acción integral, bajo el mismo protocolo. Se eligió el integral: ante una perturbación de $-5\,\%$ en la potencia dejó un error medio de $-0.05\gC$, frente a $0.63\gC$ del prealimentado. Con un ventilador cercano la potencia llegó a su tope de 50\,\% y la referencia no se pudo sostener, pero al retirarlo $T_1$ volvió a quedar a menos de $0.5\gC$ en 70 a 74 s.
+Un agente de IA identificó, diseñó y probó en un TCLab real el control de la temperatura de un transistor, a partir de un modelo térmico de tres estados y un observador de Luenberger. Con cinco parámetros ajustados, el modelo predijo un ensayo nuevo con un error (RMSE) de 0.41$\gC$. Se compararon en la planta, bajo el mismo protocolo, un controlador por retroalimentación de estados con ganancia de prealimentación y un controlador por retroalimentación de estados con acción integral. Se eligió el segundo: ante una perturbación de $-5\,\%$ en la potencia dejó un error medio de $-0.05\gC$, frente a $0.63\gC$ del primero. Con un ventilador cercano la potencia llegó a su tope de 50\,\% y la referencia no se pudo sostener, pero al retirarlo $T_1$ volvió a quedar a menos de $0.5\gC$ en 70 a 74 s. Con el límite ampliado a 70\,\%, la caída fue menor, pero el sobrepaso al retirarlo aumentó.
 \end{abstract}
 
 \section{Objetivo y alcance}
@@ -74,14 +74,14 @@ $u=15\,\%$, 750 s & validación & 2.09 & 0.96\\
 \textbf{Escalones 30--10--35--20 \%, 780 s} & \textbf{validación} & \textbf{4.41} & \textbf{0.41}\\\bottomrule
 \end{tabular}\end{table}
 
-El sexto ensayo de la tabla se usa solo hasta los 790 s, porque después $T_1$ cae 11$\gC$ con $u$ casi constante, algo que el modelo no puede explicar: pudo ser una perturbación externa o una falla de alimentación. El criterio fijado antes del ensayo nuevo era un RMSE menor de 1$\gC$ sin reajustar; se obtuvo 0.41$\gC$ (figura~\ref{fig:escalones}), así que el modelo se conservó.
+El sexto ensayo de la tabla se usa solo hasta los 790 s, porque después $T_1$ cae 11$\gC$ con $u$ casi constante, algo que el modelo no puede explicar: pudo ser una perturbación externa o una falla de alimentación. El criterio fijado antes del ensayo nuevo era un RMSE menor de 1$\gC$ sin reajustar; se obtuvo 0.41$\gC$ (figura~\ref{fig:escalones}), así que el modelo se conservó. La figura~\ref{fig:ident} compara los ocho ensayos de la tabla~\ref{tab:rmse} con el modelo antes y después del ajuste.
 
 \fig{identificacion}{.82}{Modelo contra mediciones en los ocho ensayos de la tabla~\ref{tab:rmse}.}{fig:ident}
 \fig{escalones}{.74}{Ensayo de escalones en la planta. El modelo ajustado no vio estos datos.}{fig:escalones}
 
 \section{Análisis teórico}
 \subsection{Equilibrio y linealización}
-Se opera con $u_{eq}=20\,\%$, que deja margen hacia 0 y hacia el tope de 50\,\%. El equilibrio cumple $A\bar x+Bu_{eq}=0$. Con $x=[T_Q\ T_S\ T_H]^\top$ y desviaciones respecto al equilibrio,
+La guía pide que la acción de control no supere el 50\,\% de su límite máximo, porque sobreesforzar el controlador puede dañar la planta (puntos 9 y 14 de \citealp{guia_tclab}). Por eso $u$ se limita a 50\,\%. Se opera con $u_{eq}=20\,\%$, que deja margen hacia 0 y hacia ese límite. El equilibrio cumple $A\bar x+Bu_{eq}=0$. Con $x=[T_Q\ T_S\ T_H]^\top$ y desviaciones respecto al equilibrio,
 \begin{equation}
 \Delta\dot x=A\Delta x+B\Delta u,\qquad \Delta y=C\Delta x .
 \end{equation}
@@ -118,54 +118,55 @@ tienen rango 3. El par $(A_D,B_D)$ es controlable y $(A_D,C)$ es observable (teo
 \end{equation}
 Es la versión discreta de la ecuación (5.53) de \citet{rivadeneira2026}. La guía escribe $(A_D-LC_D)\Delta\hat x+\dots+L(y-\hat y)$, que resta $LC_D\Delta\hat x$ dos veces; se tomó como errata. Con constantes de tiempo de 20, 15 y 10 s y por dualidad, $L=[0.231\ \ 0.130\ \ 1.000]^\top$. Por el principio de separación \citep[sec.~5.3]{rivadeneira2026}, los polos del controlador y del observador se eligen por separado.
 
-\subsection{Controlador 1: prealimentación y realimentación}
+\subsection{Retroalimentación de estados con ganancia de prealimentación}
 \begin{equation}
 \Delta u(k)=p\,r_L(k)-K\Delta\hat x(k),\qquad p=\frac{1}{C\,(I-A_D+B_DK)^{-1}B_D}.
 \end{equation}
 Con constantes de tiempo deseadas de 60, 45 y 15 s: $K=[3.764\ {-0.803}\ \ 0.351]$ y $p=5.336$. El valor de $p$ anula el error estacionario solo si el modelo es exacto y no hay perturbaciones.
 
-\subsection{Controlador 2: acción integral}
+\subsection{Retroalimentación de estados con acción integral}
 \begin{equation}
 \Delta u(k)=-K_i\Delta\hat x(k)-K_a x_a(k),\qquad x_a(k+1)=x_a(k)+r_L(k)-\Delta y(k).
 \end{equation}
 Es el esquema del punto 12 de la guía y de la sección 5.1.2 de \citet{rivadeneira2026}. Mientras el lazo sea estable y $u$ no se sature, lleva a cero el error ante referencias y perturbaciones constantes. La integración se detiene si $u$ se satura y seguir integrando empeoraría la saturación.
 
 \subsection{Robustez}
-El primer diseño integral (40, 30, 20 y 12 s) seguía bien la referencia en simulación nominal, pero era frágil (tabla~\ref{tab:rob}). Se descartó antes de llegar a la planta. Se barrieron los polos con la cota $M_s=\max_\omega|S(e^{j\omega T_s})|\le1.6$ y se eligió 57.5, 30, 18 y 12 s: $K_i=[15.738\ \ 11.529\ {-1.233}]$ y $K_a=-0.556$. Los márgenes se calculan a la entrada de la planta, con el observador incluido, y el Monte Carlo varía a la vez los once parámetros en $\pm25\,\%$.
+El primer diseño del controlador por retroalimentación de estados con acción integral, con constantes de tiempo de 40, 30, 20 y 12 s, seguía bien la referencia en simulación nominal, pero era frágil (tabla~\ref{tab:rob}). Se descartó antes de llegar a la planta. Se barrieron los polos con la cota $M_s=\max_\omega|S(e^{j\omega T_s})|\le1.6$ y se eligió 57.5, 30, 18 y 12 s: $K_i=[15.738\ \ 11.529\ {-1.233}]$ y $K_a=-0.556$. Los márgenes se calculan a la entrada de la planta, con el observador incluido, y el Monte Carlo varía a la vez los once parámetros en $\pm25\,\%$. La figura~\ref{fig:sens} muestra la sensibilidad de los tres diseños: el descartado tiene un pico muy por encima de la cota.
 
 \begin{table}[H]\centering
-\caption{Robustez calculada con el modelo.}\label{tab:rob}
-\begin{tabular}{lcccc}\toprule
+\caption{Robustez de los controladores por retroalimentación de estados, calculada con el modelo.}\label{tab:rob}
+\small\begin{tabular}{lcccc}\toprule
 Diseño & Margen de ganancia & Margen de fase & $M_s$ & Plantas estables\\\midrule
-Prealimentado & 9.5 & $86.9^\circ$ & 1.23 & 500/500\\
-Integral descartado & 1.23 & $20.6^\circ$ & 5.31 & 339/500\\
-Integral elegido & 4.72 & $48.1^\circ$ & 1.55 & 500/500\\\bottomrule
+Con ganancia de prealimentación & 9.5 & $86.9^\circ$ & 1.23 & 500/500\\
+Con acción integral, descartado & 1.23 & $20.6^\circ$ & 5.31 & 339/500\\
+Con acción integral, elegido & 4.72 & $48.1^\circ$ & 1.55 & 500/500\\\bottomrule
 \end{tabular}\end{table}
 
-\fig{sensibilidad}{.8}{Sensibilidad de los tres diseños (calculada).}{fig:sens}
+\fig{sensibilidad}{.8}{Sensibilidad calculada de los tres diseños: retroalimentación de estados con ganancia de prealimentación y con acción integral (elegido y descartado).}{fig:sens}
 
 \section{Ensayos en la planta real}
 Ambos controladores siguieron el mismo protocolo, partiendo de la planta fría: calentar con 45\,\%, mantener 20\,\% hasta que la pendiente de $T_1$ sea menor de 0.003$\gC$/s en 120 s, medir $T_{eq}$ y cerrar el lazo. Desde ahí, la referencia sube 5$\gC$ a los 30 s y pasa a $+2\gC$ a los 300 s. A los 540 s se resta 5\,\% a la potencia sin que el controlador lo sepa. Las métricas promedian los últimos 60 s de cada tramo.
 
-\subsection{Prealimentado}
-La figura~\ref{fig:ffc} muestra el ensayo completo; la~\ref{fig:ff} lo contrasta con la simulación y la~\ref{fig:ffe} presenta los estados estimados. Sigue los cambios de referencia, pero tras la perturbación $T_1$ queda por debajo.
-\fig{protocolo_ff_completo}{.9}{Prealimentado: ensayo medido completo, con el calentamiento y el equilibrio.}{fig:ffc}
-\fig{contraste_ff}{.9}{Prealimentado: medido contra simulado.}{fig:ff}
-\fig{protocolo_ff_estados}{.9}{Prealimentado: estados estimados en la planta. Solo $T_S$ se mide.}{fig:ffe}
+\subsection{Retroalimentación de estados con ganancia de prealimentación}
+La figura~\ref{fig:ffc} muestra el ensayo completo; la~\ref{fig:ff} lo contrasta con la simulación y la~\ref{fig:ffe} presenta los estados estimados. Este controlador sigue los cambios de referencia, pero tras la perturbación $T_1$ queda por debajo.
+\fig{protocolo_ff_completo}{.9}{Controlador por retroalimentación de estados con ganancia de prealimentación: ensayo medido completo, con el calentamiento y el equilibrio.}{fig:ffc}
+\fig{contraste_ff}{.9}{Controlador por retroalimentación de estados con ganancia de prealimentación: medido contra simulado.}{fig:ff}
+\fig{protocolo_ff_estados}{.9}{Controlador por retroalimentación de estados con ganancia de prealimentación: estados estimados en la planta. Solo $T_S$ se mide.}{fig:ffe}
 
 \FloatBarrier
-\subsection{Integral}
-Las figuras~\ref{fig:intc}, \ref{fig:int} y~\ref{fig:inte} muestran lo mismo para el integral. Tras la perturbación, $T_1$ regresa a la referencia.
-\fig{protocolo_int_completo}{.9}{Integral: ensayo medido completo.}{fig:intc}
-\fig{contraste_int}{.9}{Integral: medido contra simulado.}{fig:int}
-\fig{protocolo_int_estados}{.9}{Integral: estados estimados en la planta.}{fig:inte}
+\subsection{Retroalimentación de estados con acción integral}
+Las figuras~\ref{fig:intc}, \ref{fig:int} y~\ref{fig:inte} muestran lo mismo para el controlador por retroalimentación de estados con acción integral. Tras la perturbación, $T_1$ regresa a la referencia.
+\fig{protocolo_int_completo}{.9}{Controlador por retroalimentación de estados con acción integral: ensayo medido completo.}{fig:intc}
+\fig{contraste_int}{.9}{Controlador por retroalimentación de estados con acción integral: medido contra simulado.}{fig:int}
+\fig{protocolo_int_estados}{.9}{Controlador por retroalimentación de estados con acción integral: estados estimados en la planta.}{fig:inte}
 
 \FloatBarrier
 \subsection{Comparación y elección}
+La tabla~\ref{tab:comp} resume las métricas y la figura~\ref{fig:comp} superpone los dos ensayos.
 \begin{table}[H]\centering
-\caption{Métricas medidas en la planta. El error es $r-T_1$.}\label{tab:comp}
+\caption{Métricas medidas en la planta para los dos controladores por retroalimentación de estados. El error es $r-T_1$.}\label{tab:comp}
 \begin{tabular}{lcc}\toprule
-Métrica & Prealimentado & Integral\\\midrule
+Métrica & Con prealimentación & Con acción integral\\\midrule
 Error medio a $+5\gC$ ($^\circ$C) & $-0.18$ & $\mathbf{0.03}$\\
 Error medio a $+2\gC$ ($^\circ$C) & $-0.29$ & $\mathbf{-0.01}$\\
 Error medio tras la perturbación ($^\circ$C) & 0.63 & $\mathbf{-0.05}$\\
@@ -178,18 +179,18 @@ Variación de $u$ entre muestras (\%) & \textbf{0.08} & 0.46\\
 RMSE entre medido y simulado ($^\circ$C) & 0.24 & 0.13\\\bottomrule
 \end{tabular}\end{table}
 
-\textbf{Se elige el integral.} Corrige la perturbación, que el prealimentado deja sin compensar, y cumple los criterios fijados antes del ensayo: error menor de 0.5$\gC$, sobrepaso menor de 2$\gC$ y $u\le50\,\%$. A cambio, tarda 11 s más en asentarse, mueve más la potencia y tiene menos margen de fase. Hubo un solo ensayo por controlador, así que las diferencias pequeñas no son concluyentes; la de la perturbación sí es clara.
+\textbf{Se elige el controlador por retroalimentación de estados con acción integral.} Corrige la perturbación, que el controlador por retroalimentación de estados con ganancia de prealimentación deja sin compensar, y cumple los criterios fijados antes del ensayo: error menor de 0.5$\gC$, sobrepaso menor de 2$\gC$ y $u\le50\,\%$. A cambio, tarda 11 s más en asentarse, mueve más la potencia y tiene menos margen de fase. Hubo un solo ensayo por controlador, así que las diferencias pequeñas no son concluyentes; la de la perturbación sí es clara.
 
 El observador siguió a $T_1$ con un RMSE de 0.09 y 0.10$\gC$. $T_Q$ y $T_H$ no se miden, por lo que sus estimaciones no se pudieron contrastar.
-\fig{control_real}{.95}{Los dos controladores en la planta real.}{fig:comp}
+\fig{control_real}{.95}{Los dos controladores por retroalimentación de estados en la planta real: con ganancia de prealimentación y con acción integral.}{fig:comp}
 
-\section{Perturbación real con ventilador}
-Con el integral en marcha y la referencia fija en el equilibrio ($46.4\gC$), la persona aplicó dos ráfagas con un ventilador portátil de 3 W, con batería de 3.7 V y 400 mAh y tres velocidades (baja, media y alta). Su etiqueta no indica las rpm:
+\section{Perturbación real con ventilador}\label{sec:vent}
+Con el controlador por retroalimentación de estados con acción integral en marcha y la referencia fija en el equilibrio ($46.4\gC$), se aplicaron dos ráfagas con un ventilador portátil de 3 W, con batería de 3.7 V y 400 mAh y tres velocidades (baja, media y alta). Su etiqueta no indica las rpm:
 \begin{itemize}
 \item \textbf{Ráfaga 1:} velocidad baja, en vertical a unos 25 cm, con las hélices paralelas a la placa y el aire directo sobre la cabeza del transistor.
 \item \textbf{Ráfaga 2:} velocidad alta, desde un costado a unos 45 cm (43 cm según la regla de la foto), con unos $30^\circ$ de inclinación respecto al transistor.
 \end{itemize}
-La figura~\ref{fig:fotos} muestra ambos montajes y la figura~\ref{fig:vent}, la respuesta.
+La figura~\ref{fig:fotos} muestra ambos montajes y la figura~\ref{fig:vent}, la respuesta medida.
 
 \begin{figure}[!htbp]\centering
 \begin{minipage}[t]{.345\linewidth}\centering\foto{foto_ventilador_25cm}\\[3pt]\small (a) Ráfaga 1: 25 cm, en vertical\end{minipage}\hfill
@@ -211,16 +212,39 @@ Sobrepaso ($^\circ$C) & 0.53 & 0.66\\
 Asentado a $\pm0.5\gC$ (s) & 74 & 70\\\bottomrule
 \end{tabular}\end{table}
 
-Las dos ráfagas sacaron más calor del que el calentador puede dar con 50\,\%. Con la potencia saturada, ningún controlador que respete ese tope habría sostenido la referencia. Por eso el criterio previsto, volver a $\pm1\gC$ con el ventilador encendido, \textbf{no se pudo evaluar}: solo aplicaba sin saturación. Lo que sí quedó demostrado es la recuperación: aunque la potencia estuvo unos tres minutos en el tope, el anti-windup evitó un sobrepaso grande. Un minuto después de asentarse, el error medio era de 0.09$\gC$.
+La tabla~\ref{tab:vent} resume la respuesta. Las dos ráfagas sacaron más calor del que el calentador puede dar con 50\,\%. Con la potencia saturada, ningún controlador que respete ese tope habría sostenido la referencia. Por eso el criterio previsto, volver a $\pm1\gC$ con el ventilador encendido, \textbf{no se pudo evaluar}: solo aplicaba sin saturación. Lo que sí quedó demostrado es la recuperación: aunque la potencia estuvo unos tres minutos en el tope, el anti-windup evitó un sobrepaso grande. Un minuto después de asentarse, el error medio era de 0.09$\gC$.
 
 \fig{ventilador_int_estados}{.9}{Estados estimados durante la prueba con ventilador.}{fig:vente}
 
 La prueba mostró además un límite del observador. El modelo no incluye el ventilador, así que durante las ráfagas las estimaciones dejan de ser físicas: $T_H$ llegó a valores bajo cero (figura~\ref{fig:vente}). También puede ocurrir que el transistor esté más caliente de lo que indica el sensor enfriado.
 
-\subsection{Tope de potencia al 70\,\%}\label{sec:setenta}
-La persona autorizó subir el tope a 70\,\% solo para repetir esta prueba con ráfagas fuertes, sin cambiar el corte a 70$\gC$. Con las ganancias medidas en las ráfagas anteriores, sostener la referencia pediría cerca de 82\,\% en el montaje de 25 cm y de 70\,\% en el de 45 cm.
+\FloatBarrier
+\subsection{Límite de potencia de 70\,\%}\label{sec:setenta}
+El límite de 50\,\% es el que propone la guía \citep[puntos 9 y 14]{guia_tclab}. Para ver qué pasa con más potencia disponible, se decidió superarlo solo en esta prueba y llevarlo a 70\,\%, sin cambiar el corte a 70$\gC$. Se repiten los mismos dos escenarios de la figura~\ref{fig:fotos}: la ráfaga 1 a 25 cm, en vertical y a velocidad baja, y la ráfaga 2 a 45 cm, inclinada unos $30^\circ$ y a velocidad alta. Con las ganancias medidas en las ráfagas anteriores, sostener la referencia pediría cerca de 82\,\% en el montaje de 25 cm y de 70\,\% en el de 45 cm.
 
-El primer ensayo con ese tope terminó completo, pero sus datos no muestran ninguna ráfaga, así que la prueba sigue \textbf{pendiente}. Sí deja una medida de la regulación sin perturbación: en 15 min el error medio fue de 0.001$\gC$, con desviación estándar de 0.07$\gC$ y $u$ entre 17.7 y 21.5\,\%.
+\fig{ventilador70}{.95}{Las mismas ráfagas con la potencia limitada a 70\,\% (medido). La línea punteada marca el límite.}{fig:vent70}
+
+La figura~\ref{fig:vent70} muestra la respuesta medida y la tabla~\ref{tab:vent70} la compara con la del límite de 50\,\% (figura~\ref{fig:vent}).
+
+\begin{table}[H]\centering
+\caption{Las dos ráfagas con cada límite de potencia (medido).}\label{tab:vent70}
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{Ráfaga 1 (25 cm)} & \multicolumn{2}{c}{Ráfaga 2 (45 cm)}\\
+Límite de potencia & 50\,\% & 70\,\% & 50\,\% & 70\,\%\\\midrule
+Duración aproximada (s) & 169 & 151 & 192 & 169\\
+Caída máxima de $T_1$ ($^\circ$C) & 7.8 & 5.6 & 6.7 & 4.2\\
+Error medio, últimos 60 s de ráfaga ($^\circ$C) & 7.3 & 4.3 & 5.5 & 3.2\\
+Tiempo con $u$ en el límite & 96\,\% & 80\,\% & 95\,\% & 68\,\%\\
+Regreso a menos de 0.5$\gC$ (s) & 51 & 12 & 35 & 19\\
+Sobrepaso ($^\circ$C) & 0.53 & 2.61 & 0.66 & 2.88\\
+Asentado a $\pm0.5\gC$ (s) & 74 & 82 & 70 & 103\\\bottomrule
+\end{tabular}\end{table}
+
+Con más potencia, $T_1$ cae entre 2.2 y 2.5$\gC$ menos y regresa antes a la referencia, pero el sobrepaso es más de cuatro veces mayor y tarda más en asentarse. La potencia volvió a saturarse y la referencia no se sostuvo, así que el criterio de $\pm1\gC$ con el ventilador encendido sigue \textbf{sin poder evaluarse}. Sí se cumplió el de recuperación, fijado antes del ensayo: quedar a $\pm0.5\gC$ en menos de 180 s. La temperatura máxima fue de 49.3$\gC$, lejos del corte.
+
+Las predicciones acertaron solo en parte. La caída menor se esperaba, pero las ráfagas enfriaron más de lo previsto: según lo medido, sostener la referencia habría pedido cerca de 91 y 84\,\%. La simulación, en cambio, exageró el sobrepaso (hasta 7$\gC$). Hay un solo ensayo por límite y el ventilador se sostuvo a mano, de modo que la comparación es indicativa. Con estos datos, el límite de 50\,\% de la guía es razonable para operar: superarlo alivia la caída, pero no la evita y empeora la recuperación.
+
+En otro ensayo con límite de 70\,\%, en el que no se registraron ráfagas, el controlador sostuvo la referencia durante 15 min con un error medio de 0.001$\gC$ y una desviación estándar de 0.07$\gC$.
 
 \section{Cómo se hizo}
 \subsection{Arnés}
@@ -228,13 +252,13 @@ El agente fue Claude Code, conectado a MATLAB R2026b \citep{mathworks_mcp}. Trab
 
 Las protecciones limitan $u$ a 50\,\% y apagan el calentador si $T_1$ llega a 70$\gC$, si la lectura no es plausible, si la planta no responde o si se pierde el enlace. El tope solo sube a 70\,\% en el escenario de la sección~\ref{sec:setenta}. Se prueban sin hardware con siete casos de falla o uso normal.
 
-\subsection{Cómo guió la persona}
-Nicolás Buenaventura Schlesinger no diseñó los controladores ni escribió el código del agente. Definió el objetivo, corrigió el rumbo y operó el equipo:
+\subsection{Revisión humana}
+El diseño de los controladores y el código son del agente. La revisión humana definió el objetivo, corrigió el rumbo y se encargó de operar el equipo:
 \begin{itemize}\setlength\itemsep{2pt}
-\item \textbf{Encargo.} Que el agente controlara el TCLab por sí mismo con el modelo de tres estados, con libertad total dentro de las guías. Pidió empezar por el arnés, dejar clara la autoría y hacer un trabajo que cualquiera pudiera repetir desde GitHub. Un trabajo previo con GitHub Copilot, centrado en el modelo de un estado, no lo había convencido; se conservaron sus mediciones.
-\item \textbf{Método.} Recordó que el modelo es linealizado y que había que llevar la planta al equilibrio antes de probar referencias y perturbaciones. No aceptó quedarse en simulación, pidió pocos archivos de código y fijó la robustez como meta principal, con un análisis teórico previo apoyado en las notas de Rivadeneira.
-\item \textbf{Operación.} Conectó la planta, la enfrió con el ventilador antes de cada ensayo de control y aplicó las ráfagas de la prueba final, cuyo montaje e intensidad decidió.
-\item \textbf{Informe.} Pidió una sola columna, desarrollo secuencial, fuentes explícitas, métricas de autonomía y figuras de calidad que contrasten simulación y medición. Revisó la redacción de la bitácora y del plan, y decidió qué ensayos preliminares no se relatan.
+\item \textbf{Encargo.} Se planteó que el agente controlara el TCLab por sí mismo con el modelo de tres estados, con libertad total dentro de las guías. Se pidió empezar por el arnés, dejar clara la autoría y lograr un trabajo que cualquiera pudiera repetir desde GitHub. De una etapa previa con GitHub Copilot, centrada en el modelo de un estado, solo se conservaron las mediciones.
+\item \textbf{Método.} Se indicó que el modelo es linealizado y que había que llevar la planta al equilibrio antes de probar referencias y perturbaciones. Se exigió validar en la planta y no solo en simulación, usar pocos archivos de código y tener la robustez como meta principal, con un análisis teórico previo apoyado en las notas de Rivadeneira.
+\item \textbf{Operación.} La conexión de la planta, su enfriamiento entre ensayos y las ráfagas de ventilador se hicieron a mano. También se decidieron así el montaje y la intensidad de las ráfagas.
+\item \textbf{Informe.} Se pidió una sola columna, desarrollo secuencial, fuentes explícitas, métricas de autonomía y figuras de calidad que contrasten simulación y medición. Se revisó la redacción de la bitácora y del plan, y se decidió qué ensayos preliminares no se relatan.
 \end{itemize}
 
 \subsection{Métricas}
@@ -242,13 +266,13 @@ Nicolás Buenaventura Schlesinger no diseñó los controladores ni escribió el 
 \caption{Métricas del proceso.}\label{tab:met}
 \begin{tabular}{ll}\toprule
 Inicio de la sesión & 18 de diciembre de 2026, 23:44\\
-Fin del último ensayo & 19 de diciembre de 2026, 03:12\\
-Tiempo total hasta ese momento & 3 h 28 min\\
-Ensayos de planta que sustentan el informe & 5, con 94 min de operación\\
-Mensajes escritos por la persona & 36\\
+Fin del último ensayo & 19 de diciembre de 2026, 05:19\\
+Tiempo total hasta ese momento & 5 h 35 min\\
+Ensayos de planta que sustentan el informe & 6, con 115 min de operación\\
+Mensajes de la revisión humana & 47\\
 Decisiones autónomas registradas & 14\\\bottomrule
 \end{tabular}\end{table}
-El tiempo total incluye enfriamientos y esperas. De los 36 mensajes, la mayoría coordinaba la operación; las instrucciones de fondo se concentraron en tres o cuatro.
+La tabla~\ref{tab:met} resume el proceso. El tiempo total incluye enfriamientos y esperas. De los 47 mensajes, la mayoría coordinaba la operación; las instrucciones de fondo se concentraron en tres o cuatro.
 
 \subsection{Decisiones que no están en las guías}\label{sec:decisiones}
 \begin{enumerate}\setlength\itemsep{1pt}
@@ -264,22 +288,60 @@ El tiempo total incluye enfriamientos y esperas. De los 36 mensajes, la mayoría
 \item Corregir la ecuación del observador de la guía.
 \item Detener la integración cuando la potencia se satura.
 \item Exigir $M_s\le1.6$ y estabilidad en 500 plantas con parámetros variados $\pm25\,\%$.
-\item Descartar el primer integral por frágil.
-\item Elegir los polos del integral definitivo con un barrido sujeto a esa cota.
+\item Descartar, por frágil, el primer diseño del controlador por retroalimentación de estados con acción integral.
+\item Elegir los polos definitivos del controlador por retroalimentación de estados con acción integral con un barrido sujeto a esa cota.
 \end{enumerate}
 
 \section{Conclusiones}
 \begin{itemize}
 \item El modelo de tres estados, con cinco parámetros ajustados, representa bien la planta: predijo un ensayo nuevo con un RMSE de 0.41$\gC$, contra 4.41$\gC$ con los valores de la guía.
-\item El controlador integral con observador es el mejor de los dos. Corrige la perturbación de $-5\,\%$ en la potencia y su respuesta real difiere de la simulada en 0.13$\gC$.
-\item El análisis de robustez fue decisivo: descartó un integral que se veía bien en la simulación nominal, pero era inestable en 161 de 500 plantas.
-\item Frente al ventilador, el límite fue la potencia disponible, no la estabilidad. Queda pendiente repetir las ráfagas con el tope de 70\,\%.
-\item También queda pendiente repetir cada ensayo para medir su variabilidad, e incluir la perturbación en el observador para que sus estimaciones sigan siendo válidas.
-\item El agente hizo el análisis, el diseño, el código y la evaluación. La persona fue indispensable para fijar el método, operar el equipo y perturbar la planta.
+\item El controlador por retroalimentación de estados con acción integral y observador de Luenberger es el mejor de los dos. Corrige la perturbación de $-5\,\%$ en la potencia y su respuesta real difiere de la simulada en 0.13$\gC$.
+\item El análisis de robustez fue decisivo: descartó un diseño del controlador por retroalimentación de estados con acción integral que se veía bien en la simulación nominal, pero era inestable en 161 de 500 plantas.
+\item Frente al ventilador, el límite fue la potencia disponible, no la estabilidad. Subir el límite de 50 a 70\,\% redujo la caída de $T_1$ entre 2.2 y 2.5$\gC$, pero aumentó el sobrepaso a más de 2.6$\gC$ y tampoco sostuvo la referencia.
+\item Queda pendiente probar una ráfaga más suave, que la potencia sí pueda compensar; repetir cada ensayo para medir su variabilidad; e incluir la perturbación en el observador para que sus estimaciones sigan siendo válidas.
+\item El agente hizo el análisis, el diseño, el código y la evaluación. La revisión humana fue indispensable para fijar el método, operar el equipo y perturbar la planta.
 \end{itemize}
 
-\section*{Reproducción}
-Código, datos e instrucciones: \url{https://github.com/NicolasBusch23/tclab-agente-ia}.
+\section{Cómo replicar los resultados}\label{sec:replica}
+Todos los códigos, las mediciones y este informe están disponibles en GitHub: \url{https://github.com/NicolasBusch23/tclab-agente-ia}. Con un TCLab a la mano, repetir el trabajo es sencillo: el código está en dos archivos de MATLAB dentro de la carpeta \texttt{agente/}, y cada etapa se ejecuta con una sola instrucción.
+
+\textbf{Qué se necesita:}
+\begin{itemize}\setlength\itemsep{1pt}
+\item MATLAB (probado en R2026b) con Control System Toolbox y el paquete de soporte para Arduino.
+\item Un TCLab montado sobre un Arduino Uno, con cable USB y su fuente de 12 V.
+\item Un ventilador portátil, solo para enfriar la placa y repetir la sección~\ref{sec:vent}.
+\end{itemize}
+
+\textbf{Cómo se hace:}
+\begin{enumerate}\setlength\itemsep{1pt}
+\item Descargar el repositorio, conectar el TCLab y abrir MATLAB en la carpeta \texttt{agente/}.
+\item Comprobar las protecciones y la conexión, cambiando \texttt{COM5} por el puerto propio:
+\begin{verbatim}
+control_tclab("pruebas")
+control_tclab("hardware", "COM5")
+\end{verbatim}
+\item Identificar la planta propia, porque cada TCLab tiene parámetros algo distintos. Antes hay que sacar de \texttt{agente/datos/} los archivos \texttt{excitacion\_real\_*} del repositorio, para no mezclar dos plantas:
+\begin{verbatim}
+control_tclab("excitar", "real", "COM5")
+control_tclab("identificar")
+\end{verbatim}
+\item Diseñar el observador y los dos controladores, y revisar su robustez:
+\begin{verbatim}
+control_tclab("disenar")
+control_tclab("robustez")
+\end{verbatim}
+\item Ensayar los dos controladores, siempre desde la placa fría: \texttt{ff} es el de ganancia de prealimentación e \texttt{int}, el de acción integral.
+\begin{verbatim}
+control_tclab("ensayo", "ff",  "real", "COM5", "protocolo")
+control_tclab("ensayo", "int", "real", "COM5", "protocolo")
+\end{verbatim}
+\item Repetir las ráfagas con el límite de 50\,\% o, con \texttt{"ventilador70"}, el de 70\,\%:
+\begin{verbatim}
+control_tclab("ensayo", "int", "real", "COM5", "ventilador")
+\end{verbatim}
+\item Generar las métricas y las figuras con \texttt{control\_tclab("resultados")}.
+\end{enumerate}
+Cada ensayo de control dura unos 20 minutos. Sin el equipo también se pueden ejecutar las pruebas de seguridad, la identificación con los datos publicados, el diseño y la robustez. El transistor quema: no se debe tocar, y si algo falla hay que desconectar la fuente de 12 V.
 
 \bibliographystyle{plainnat}
 \bibliography{referencias}
