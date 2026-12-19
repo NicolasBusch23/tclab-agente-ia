@@ -90,6 +90,8 @@ El primer ensayo (02:51 a 03:12) terminó completo, pero en los datos no aparece
 
 Se repitió entre las 04:58 y las 05:19, con los mismos montajes y avisos en tiempo real. Frente al tope de 50 %, T1 cayó menos (5.6 y 4.2 °C, contra 7.8 y 6.7 °C) y regresó antes, pero el sobrepaso subió a 2.6 y 2.9 °C y quedó asentada en 82 y 103 s.
 
+Nicolás hizo notar el contraste entre los dos topes y los datos lo confirmaron: con 50 %, T1 siguió cayendo durante las ráfagas (0.7 °C/min); con 70 %, se revirtió la caída con el ventilador aún encendido (subió 0.6 y 0.4 °C/min).
+
 La potencia volvió a saturarse, así que la primera parte del criterio F7b **no se pudo evaluar**. La segunda **se cumplió**: T1 quedó a ±0.5 °C en menos de 180 s, con un máximo de 49.3 °C. La predicción subestimó el enfriamiento y exageró el sobrepaso.
 
 ### Informe

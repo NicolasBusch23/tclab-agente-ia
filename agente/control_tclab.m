@@ -495,6 +495,9 @@ function rafagas()
 c = config();
 E = {"ventilador",   50, "ventilador_int_real_20261219_021917_154",   [124 293;476 668]
      "ventilador70", 70, "ventilador70_int_real_20261219_045822_127", [140 291;470 639]};
+fc = lienzo(12);  tc = tiledlayout(fc,2,2,'TileSpacing','compact');  ac = gobjects(2,2);
+for k = 1:4, ac(k) = nexttile(tc); hold(ac(k),'on'); grid(ac(k),'on'); end   % ac(k,1): T1; ac(k,2): u
+col = {[.85 .2 .1],[0 .35 .75]};
 for n = 1:size(E,1)
     lim = E{n,2};  raf = E{n,4};  f = fullfile(c.datos,E{n,3}+".csv");
     if ~isfile(f), continue, end
@@ -512,12 +515,24 @@ for n = 1:size(E,1)
     for k = 1:2
         on = t >= raf(k,1) & t < raf(k,2);  off = t >= raf(k,2) & t < fin(k);  tf = t(off);  ef = es(off);
         ult = t >= raf(k,2)-60 & t < raf(k,2);
+        v = t >= raf(k,1)-20 & t < raf(k,1)+330;  nom = sprintf('límite de %d %%',lim);
+        plot(ac(k,1),t(v)-raf(k,1),es(v),'Color',col{n},'LineWidth',1.2,'DisplayName',nom);
+        xline(ac(k,1),diff(raf(k,:)),'--','Color',col{n},'HandleVisibility','off');
+        stairs(ac(k,2),t(v)-raf(k,1),R.u_pct(v),'Color',col{n},'DisplayName',nom);
+        ton = t(on);  eon = es(on);  [emin,im] = min(eon);  pen = polyfit(ton(ton > raf(k,1)+60),eon(ton > raf(k,1)+60),1);
+        fprintf('  minimo a los %.0f s; de ahi al final %+.2f C; pendiente desde 60 s %+.2f C/min\n',ton(im)-raf(k,1),mean(eon(end-9:end))-emin,60*pen(1));
         s = find(abs(ef) > 0.5,1,'last');  r = find(ef > -0.5,1);
         fprintf('Rafaga %d: %d s, error min %.2f C, ultimos 60 s %.2f C con u=%.1f, en el tope %.0f %%; regreso %.0f s, sobrepaso %.2f C, asentado %.0f s\n', ...
             k,diff(raf(k,:)),min(es(on)),mean(e(ult)),mean(R.u_pct(ult)),100*mean(R.u_pct(on) >= lim-.1),tf(r)-raf(k,2),max(ef),tf(s)+1-raf(k,2));
     end
     u = t > t(end)-60;  fprintf('Ultimos 60 s: error medio %.3f C; T_H estimada minima %.1f C\n',mean(e(u)),min(R.TH_est_C));
 end
+for k = 1:2
+    title(ac(k,1),sprintf('Ráfaga %d',k));  yline(ac(k,1),0,'k:','HandleVisibility','off');
+    xlabel(ac(k,2),'t desde que empieza la ráfaga (s)');  ylim(ac(k,1),[-8.5 3.5]);  ylim(ac(k,2),[0 77]);  xlim(ac(k,:),[-20 330]);
+end
+ylabel(ac(1,1),'T_1 - referencia (°C)');  ylabel(ac(1,2),'u (%)');  legend(ac(1,2),'Location','northeast');
+guardar(fc,'ventilador_50_70');
 end
 
 %% ===== 8. Pruebas de seguridad, sin hardware =====

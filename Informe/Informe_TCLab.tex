@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Un agente de IA identificó, diseñó y probó en un TCLab real el control de la temperatura de un transistor, a partir de un modelo térmico de tres estados y un observador de Luenberger. Con cinco parámetros ajustados, el modelo predijo un ensayo nuevo con un error (RMSE) de 0.41$\gC$. Se compararon en la planta, bajo el mismo protocolo, un controlador por retroalimentación de estados con ganancia de prealimentación y un controlador por retroalimentación de estados con acción integral. Se eligió el segundo: ante una perturbación de $-5\,\%$ en la potencia dejó un error medio de $-0.05\gC$, frente a $0.63\gC$ del primero. Con un ventilador cercano la potencia llegó a su tope de 50\,\% y la referencia no se pudo sostener, pero al retirarlo $T_1$ volvió a quedar a menos de $0.5\gC$ en 70 a 74 s. Con el límite ampliado a 70\,\%, la caída fue menor, pero el sobrepaso al retirarlo aumentó.
+Un agente de IA identificó, diseñó y probó en un TCLab real el control de la temperatura de un transistor, a partir de un modelo térmico de tres estados y un observador de Luenberger. Con cinco parámetros ajustados, el modelo predijo un ensayo nuevo con un error (RMSE) de 0.41$\gC$. Se compararon en la planta, bajo el mismo protocolo, un controlador por retroalimentación de estados con ganancia de prealimentación y un controlador por retroalimentación de estados con acción integral. Se eligió el segundo: ante una perturbación de $-5\,\%$ en la potencia dejó un error medio de $-0.05\gC$, frente a $0.63\gC$ del primero. Con un ventilador cercano la potencia llegó a su tope de 50\,\% y la referencia no se pudo sostener, pero al retirarlo $T_1$ volvió a quedar a menos de $0.5\gC$ en 70 a 74 s. Con el límite ampliado a 70\,\%, el controlador logró revertir parte de la caída con el ventilador encendido, pero el sobrepaso al retirarlo aumentó.
 \end{abstract}
 
 \section{Objetivo y alcance}
@@ -240,13 +240,21 @@ Sobrepaso ($^\circ$C) & 0.53 & 2.61 & 0.66 & 2.88\\
 Asentado a $\pm0.5\gC$ (s) & 74 & 82 & 70 & 103\\\bottomrule
 \end{tabular}\end{table}
 
-Con más potencia, $T_1$ cae entre 2.2 y 2.5$\gC$ menos y regresa antes a la referencia, pero el sobrepaso es más de cuatro veces mayor y tarda más en asentarse. La potencia volvió a saturarse y la referencia no se sostuvo, así que el criterio de $\pm1\gC$ con el ventilador encendido sigue \textbf{sin poder evaluarse}. Sí se cumplió el de recuperación, fijado antes del ensayo: quedar a $\pm0.5\gC$ en menos de 180 s. La temperatura máxima fue de 49.3$\gC$, lejos del corte.
+\fig{ventilador_50_70}{.95}{Contraste de los dos límites, con cada ráfaga alineada a su inicio (medido). Las líneas verticales marcan cuándo se retiró el ventilador en cada ensayo.}{fig:contraste70}
 
-Las predicciones acertaron solo en parte. La caída menor se esperaba, pero las ráfagas enfriaron más de lo previsto: según lo medido, sostener la referencia habría pedido cerca de 91 y 84\,\%. La simulación, en cambio, exageró el sobrepaso (hasta 7$\gC$). Hay un solo ensayo por límite y el ventilador se sostuvo a mano, de modo que la comparación es indicativa. Con estos datos, el límite de 50\,\% de la guía es razonable para operar: superarlo alivia la caída, pero no la evita y empeora la recuperación.
+La figura~\ref{fig:contraste70} superpone ambos casos y muestra una diferencia importante durante la ráfaga:
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Con 50\,\%}, el controlador no logra revertir la perturbación. Pasado el primer minuto, $T_1$ sigue bajando a una tasa media de 0.7$\gC$/min en las dos ráfagas, aunque oscila en la segunda.
+\item \textbf{Con 70\,\%}, la caída se detiene y se revierte con el ventilador todavía encendido. Pasado el primer minuto, $T_1$ sube a una tasa media de 0.6 y 0.4$\gC$/min. Desde su punto más bajo recupera 1.8$\gC$ en la primera ráfaga y 0.8$\gC$ en la segunda.
+\end{itemize}
+La explicación más probable es la mayor potencia disponible: el controlador es el mismo, y al saturarse en 70\,\% entrega 1.4 veces el calor que con 50\,\%. Así, la acción de control contrarresta una parte mayor de la perturbación: la caída máxima se reduce 28 y 37\,\%, y el error medio del último minuto de ráfaga, 40 y 43\,\%.
 
-En otro ensayo con límite de 70\,\%, en el que no se registraron ráfagas, el controlador sostuvo la referencia durante 15 min con un error medio de 0.001$\gC$ y una desviación estándar de 0.07$\gC$.
+El costo aparece al retirar el ventilador. $T_1$ regresa antes a la referencia, pero el sobrepaso es más de cuatro veces mayor y tarda más en asentarse.
+ La potencia volvió a saturarse y la referencia no se sostuvo, así que el criterio de $\pm1\gC$ con el ventilador encendido sigue \textbf{sin poder evaluarse}. Sí se cumplió el de recuperación, fijado antes del ensayo: quedar a $\pm0.5\gC$ en menos de 180 s. La temperatura máxima fue de 49.3$\gC$, lejos del corte.
 
-\section{Cómo se hizo}
+Las predicciones acertaron solo en parte. La caída menor se esperaba, pero las ráfagas enfriaron más de lo previsto: según lo medido, sostener la referencia habría pedido cerca de 91 y 84\,\%. La simulación, en cambio, exageró el sobrepaso (hasta 7$\gC$). Hay un solo ensayo por límite y el ventilador se sostuvo a mano, de modo que la comparación es indicativa. Con estos datos, el límite de 50\,\% de la guía es razonable para operar: superarlo permite contrarrestar mejor la perturbación, pero no eliminarla, y aumenta el sobrepaso.
+
+\section{Metodología de desarrollo}
 \subsection{Arnés}
 El agente fue Claude Code, conectado a MATLAB R2026b \citep{mathworks_mcp}. Trabajó bajo un arnés propio: \texttt{CLAUDE.md} (objetivo, seguridad y método), \texttt{arnes/PLAN.md} (fases con criterios fijados antes de cada ensayo) y \texttt{arnes/BITACORA.md} (cronología). Todo el análisis está en \texttt{agente/control\_tclab.m} y el acceso al hardware en \texttt{agente/conexion\_tclab.m}.
 
@@ -268,11 +276,11 @@ El diseño de los controladores y el código son del agente. La revisión humana
 Inicio de la sesión & 18 de diciembre de 2026, 23:44\\
 Fin del último ensayo & 19 de diciembre de 2026, 05:19\\
 Tiempo total hasta ese momento & 5 h 35 min\\
-Ensayos de planta que sustentan el informe & 6, con 115 min de operación\\
-Mensajes de la revisión humana & 47\\
+Ensayos de planta que sustentan el informe & 5, con 94 min de operación\\
+Mensajes de la revisión humana & 49\\
 Decisiones autónomas registradas & 14\\\bottomrule
 \end{tabular}\end{table}
-La tabla~\ref{tab:met} resume el proceso. El tiempo total incluye enfriamientos y esperas. De los 47 mensajes, la mayoría coordinaba la operación; las instrucciones de fondo se concentraron en tres o cuatro.
+La tabla~\ref{tab:met} resume el proceso. El tiempo total incluye enfriamientos y esperas. De los 49 mensajes, la mayoría coordinaba la operación; las instrucciones de fondo se concentraron en tres o cuatro.
 
 \subsection{Decisiones que no están en las guías}\label{sec:decisiones}
 \begin{enumerate}\setlength\itemsep{1pt}
@@ -297,7 +305,7 @@ La tabla~\ref{tab:met} resume el proceso. El tiempo total incluye enfriamientos 
 \item El modelo de tres estados, con cinco parámetros ajustados, representa bien la planta: predijo un ensayo nuevo con un RMSE de 0.41$\gC$, contra 4.41$\gC$ con los valores de la guía.
 \item El controlador por retroalimentación de estados con acción integral y observador de Luenberger es el mejor de los dos. Corrige la perturbación de $-5\,\%$ en la potencia y su respuesta real difiere de la simulada en 0.13$\gC$.
 \item El análisis de robustez fue decisivo: descartó un diseño del controlador por retroalimentación de estados con acción integral que se veía bien en la simulación nominal, pero era inestable en 161 de 500 plantas.
-\item Frente al ventilador, el límite fue la potencia disponible, no la estabilidad. Subir el límite de 50 a 70\,\% redujo la caída de $T_1$ entre 2.2 y 2.5$\gC$, pero aumentó el sobrepaso a más de 2.6$\gC$ y tampoco sostuvo la referencia.
+\item Frente al ventilador, el límite fue la potencia disponible, no la estabilidad. Con el límite de 50\,\%, $T_1$ siguió cayendo durante las ráfagas; con 70\,\%, el controlador revirtió la caída y la redujo entre 28 y 37\,\%, aunque no alcanzó a sostener la referencia y el sobrepaso aumentó a más de 2.6$\gC$.
 \item Queda pendiente probar una ráfaga más suave, que la potencia sí pueda compensar; repetir cada ensayo para medir su variabilidad; e incluir la perturbación en el observador para que sus estimaciones sigan siendo válidas.
 \item El agente hizo el análisis, el diseño, el código y la evaluación. La revisión humana fue indispensable para fijar el método, operar el equipo y perturbar la planta.
 \end{itemize}
